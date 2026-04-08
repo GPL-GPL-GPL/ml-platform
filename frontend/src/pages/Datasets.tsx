@@ -1,0 +1,181 @@
+import { useState, useRef } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { datasetsApi } from "@/api/client";
+import StatusBadge from "@/components/StatusBadge";
+import { formatBytes, formatDate } from "@/lib/utils";
+import { Upload, Trash2, FileText, ChevronDown, ChevronRight } from "lucide-react";
+
+interface Dataset {
+  id: string;
+  name: string;
+  original_filename: string;
+  size_bytes: number;
+  status: string;
+  created_at: string;
+  description?: string;
+  schema_info?: { columns: string[]; shape: number[] };
+  quality_report?: Record<string, { null_count: number; null_pct: number; dtype: string; unique_count: number; mean?: number; std?: number }>;
+}
+
+function QualityReport({ report }: { report: Dataset["quality_report"] }) {
+  if (!report) return null;
+  return (
+    <div className="mt-2 overflow-x-auto">
+      <table className="w-full text-xs">
+        <thead>
+          <tr className="text-muted-foreground border-b">
+            <th className="text-left py-1 pr-4">Column</th>
+            <th className="text-right py-1 pr-4">Type</th>
+            <th className="text-right py-1 pr-4">Nulls</th>
+            <th className="text-right py-1 pr-4">Unique</th>
+            <th className="text-right py-1">Mean</th>
+          </tr>
+        </thead>
+        <tbody>
+          {Object.entries(report).map(([col, stats]) => (
+            <tr key={col} className="border-b border-border/50">
+              <td className="py-1 pr-4 font-mono">{col}</td>
+              <td className="text-right py-1 pr-4 text-muted-foreground">{stats.dtype}</td>
+              <td className={`text-right py-1 pr-4 ${stats.null_pct > 10 ? "text-destructive" : ""}`}>
+                {stats.null_pct}%
+              </td>
+              <td className="text-right py-1 pr-4">{stats.unique_count}</td>
+              <td className="text-right py-1">{stats.mean !== undefined ? stats.mean.toFixed(3) : "-"}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+export default function Datasets() {
+  const queryClient = useQueryClient();
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [uploadProgress, setUploadProgress] = useState<number | null>(null);
+  const [expandedId, setExpandedId] = useState<string | null>(null);
+
+  const { data: datasets = [], isLoading } = useQuery<Dataset[]>({
+    queryKey: ["datasets"],
+    queryFn: datasetsApi.list,
+    refetchInterval: 3000,
+  });
+
+  const uploadMutation = useMutation({
+    mutationFn: (file: File) => datasetsApi.upload(file, setUploadProgress),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["datasets"] });
+      setUploadProgress(null);
+    },
+    onError: () => setUploadProgress(null),
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: (id: string) => datasetsApi.delete(id),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["datasets"] }),
+  });
+
+  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) uploadMutation.mutate(file);
+    e.target.value = "";
+  };
+
+  const handleDrop = (e: React.DragEvent) => {
+    e.preventDefault();
+    const file = e.dataTransfer.files[0];
+    if (file) uploadMutation.mutate(file);
+  };
+
+  return (
+    <div className="p-6 space-y-6">
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-2xl font-bold">Datasets</h1>
+          <p className="text-sm text-muted-foreground">Upload and manage training data</p>
+        </div>
+        <button
+          onClick={() => fileInputRef.current?.click()}
+          className="flex items-center gap-2 bg-primary text-primary-foreground px-4 py-2 rounded-md text-sm font-medium hover:bg-primary/90 transition-colors"
+        >
+          <Upload className="h-4 w-4" />
+          Upload Dataset
+        </button>
+        <input ref={fileInputRef} type="file" className="hidden" accept=".csv,.xlsx,.xls,.parquet,.json" onChange={handleFileSelect} />
+      </div>
+
+      {/* Drop zone */}
+      <div
+        onDrop={handleDrop}
+        onDragOver={(e) => e.preventDefault()}
+        className="border-2 border-dashed rounded-lg p-8 text-center text-sm text-muted-foreground hover:border-primary/50 transition-colors"
+      >
+        {uploadProgress !== null ? (
+          <div className="space-y-2">
+            <p>Uploading... {uploadProgress}%</p>
+            <div className="w-full bg-muted rounded-full h-1.5">
+              <div className="bg-primary h-1.5 rounded-full transition-all" style={{ width: `${uploadProgress}%` }} />
+            </div>
+          </div>
+        ) : (
+          <p>Drag and drop CSV, Excel, Parquet, or JSON files here</p>
+        )}
+      </div>
+
+      {/* Dataset list */}
+      {isLoading ? (
+        <div className="text-sm text-muted-foreground">Loading...</div>
+      ) : datasets.length === 0 ? (
+        <div className="border rounded-lg p-8 text-center text-muted-foreground text-sm">
+          No datasets yet. Upload your first dataset to get started.
+        </div>
+      ) : (
+        <div className="border rounded-lg divide-y">
+          {datasets.map((ds) => (
+            <div key={ds.id}>
+              <div
+                className="flex items-center justify-between px-4 py-3 hover:bg-muted/30 cursor-pointer"
+                onClick={() => setExpandedId(expandedId === ds.id ? null : ds.id)}
+              >
+                <div className="flex items-center gap-3 min-w-0 flex-1">
+                  {expandedId === ds.id ? (
+                    <ChevronDown className="h-4 w-4 text-muted-foreground flex-shrink-0" />
+                  ) : (
+                    <ChevronRight className="h-4 w-4 text-muted-foreground flex-shrink-0" />
+                  )}
+                  <FileText className="h-4 w-4 text-muted-foreground flex-shrink-0" />
+                  <div className="min-w-0">
+                    <p className="text-sm font-medium truncate">{ds.name}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {formatBytes(ds.size_bytes)} &middot; {formatDate(ds.created_at)}
+                      {ds.schema_info && ` &middot; ${ds.schema_info.shape[0].toLocaleString()} rows`}
+                    </p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-3 ml-4">
+                  <StatusBadge status={ds.status} />
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      if (confirm("Delete this dataset?")) deleteMutation.mutate(ds.id);
+                    }}
+                    className="p-1 text-muted-foreground hover:text-destructive transition-colors"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                </div>
+              </div>
+
+              {expandedId === ds.id && ds.quality_report && (
+                <div className="px-4 pb-4 bg-muted/20">
+                  <p className="text-xs font-medium text-muted-foreground mb-2 pt-3">Quality Report</p>
+                  <QualityReport report={ds.quality_report} />
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
