@@ -1,9 +1,10 @@
 import { useState, useRef } from "react";
+import { Link } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { datasetsApi } from "@/api/client";
 import StatusBadge from "@/components/StatusBadge";
 import { formatBytes, formatDate } from "@/lib/utils";
-import { Upload, Trash2, FileText, ChevronDown, ChevronRight } from "lucide-react";
+import { Upload, Trash2, FileText, ChevronDown, ChevronRight, BarChart3 } from "lucide-react";
 
 interface Dataset {
   id: string;
@@ -154,6 +155,16 @@ export default function Datasets() {
                 </div>
                 <div className="flex items-center gap-3 ml-4">
                   <StatusBadge status={ds.status} />
+                  {ds.status === "READY" && (
+                    <Link
+                      to={`/datasets/${ds.id}`}
+                      onClick={(e) => e.stopPropagation()}
+                      className="p-1 text-muted-foreground hover:text-foreground transition-colors"
+                      title="Open data profile"
+                    >
+                      <BarChart3 className="h-4 w-4" />
+                    </Link>
+                  )}
                   <button
                     onClick={(e) => {
                       e.stopPropagation();

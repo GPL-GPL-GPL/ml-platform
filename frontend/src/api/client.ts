@@ -71,6 +71,26 @@ export const authApi = {
   setup: (data: Record<string, unknown>) => api.post("/auth/setup", data).then((r) => r.data),
 };
 
+// --- Insights (guided wizard) ---
+export const insightsApi = {
+  preview: (datasetId: string, n = 100) =>
+    api.get(`/datasets/${datasetId}/preview?n=${n}`).then((r) => r.data),
+  profile: (datasetId: string) =>
+    api.get(`/datasets/${datasetId}/profile`).then((r) => r.data),
+  correlations: (datasetId: string, maxCols = 20) =>
+    api.get(`/datasets/${datasetId}/correlations?max_cols=${maxCols}`).then((r) => r.data),
+  recommendations: (datasetId: string) =>
+    api.get(`/datasets/${datasetId}/recommendations`).then((r) => r.data),
+  featureRecommendations: (datasetId: string, target: string, k = 15) =>
+    api.get(`/datasets/${datasetId}/feature-recommendations?target=${encodeURIComponent(target)}&k=${k}`).then((r) => r.data),
+  modelRecommendations: (taskType: string, nRows: number, nFeatures: number) =>
+    api.get(`/recommendations/models?task_type=${taskType}&n_rows=${nRows}&n_features=${nFeatures}`).then((r) => r.data),
+  modelPresets: (modelName: string) =>
+    api.get(`/recommendations/presets/${modelName}`).then((r) => r.data),
+  trainingEstimate: (modelName: string, nRows: number, nFeatures: number) =>
+    api.get(`/recommendations/training-estimate?model_name=${modelName}&n_rows=${nRows}&n_features=${nFeatures}`).then((r) => r.data),
+};
+
 // --- Admin ---
 export const adminApi = {
   listUsers: () => api.get("/admin/users").then((r) => r.data),

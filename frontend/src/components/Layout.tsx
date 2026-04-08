@@ -3,18 +3,20 @@ import { useAuth } from "@/contexts/AuthContext";
 import {
   LayoutDashboard,
   Database,
-  Play,
+  Sparkles,
   BarChart3,
   Settings,
   LogOut,
   FlaskConical,
+  HelpCircle,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import WelcomeTour, { replayTour } from "@/components/WelcomeTour";
 
 const navItems = [
   { to: "/", label: "Dashboard", icon: LayoutDashboard, exact: true },
   { to: "/datasets", label: "Datasets", icon: Database },
-  { to: "/jobs/new", label: "New Job", icon: Play },
+  { to: "/wizard", label: "Train a Model", icon: Sparkles },
   { to: "/models", label: "Models", icon: BarChart3 },
 ];
 
@@ -74,7 +76,15 @@ export default function Layout() {
           )}
         </nav>
 
-        <div className="border-t px-3 py-3">
+        <div className="border-t px-3 py-3 space-y-2">
+          <button
+            onClick={replayTour}
+            className="w-full flex items-center gap-2 text-xs text-muted-foreground hover:text-foreground px-2 py-1.5 rounded-md hover:bg-accent transition-colors"
+            title="Replay welcome tour"
+          >
+            <HelpCircle className="h-3.5 w-3.5" />
+            Replay tour
+          </button>
           <div className="flex items-center justify-between">
             <div className="min-w-0">
               <p className="text-sm font-medium truncate">{user?.full_name}</p>
@@ -95,6 +105,8 @@ export default function Layout() {
       <main className="flex-1 overflow-auto">
         <Outlet />
       </main>
+
+      <WelcomeTour />
     </div>
   );
 }

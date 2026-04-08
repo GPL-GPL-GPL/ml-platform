@@ -4,8 +4,12 @@ import Layout from "@/components/Layout";
 import Login from "@/pages/Login";
 import Dashboard from "@/pages/Dashboard";
 import Datasets from "@/pages/Datasets";
+import DatasetDetail from "@/pages/DatasetDetail";
 import NewJob from "@/pages/NewJob";
+import Wizard from "@/pages/Wizard";
 import JobMonitor from "@/pages/JobMonitor";
+import TrainingRun from "@/pages/TrainingRun";
+import TrainingResults from "@/pages/TrainingResults";
 import ModelRegistry from "@/pages/ModelRegistry";
 import ModelComparison from "@/pages/ModelComparison";
 import Admin from "@/pages/Admin";
@@ -31,8 +35,12 @@ function AppRoutes() {
       >
         <Route index element={<Dashboard />} />
         <Route path="datasets" element={<Datasets />} />
+        <Route path="datasets/:datasetId" element={<DatasetDetail />} />
+        <Route path="wizard" element={<Wizard />} />
         <Route path="jobs/new" element={<NewJob />} />
-        <Route path="jobs/:jobId" element={<JobMonitor />} />
+        <Route path="jobs/:jobId" element={<TrainingRun />} />
+        <Route path="jobs/:jobId/legacy" element={<JobMonitor />} />
+        <Route path="jobs/:jobId/results" element={<TrainingResults />} />
         <Route path="models" element={<ModelRegistry />} />
         <Route path="models/compare" element={<ModelComparison />} />
         <Route path="admin" element={<Admin />} />

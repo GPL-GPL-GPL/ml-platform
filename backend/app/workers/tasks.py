@@ -291,6 +291,15 @@ def run_training_pipeline(self, job_id: str):
                 # --- Evaluate ---
                 eval_report = _evaluate(model, X_train, y_train, X_val, y_val, X_test, y_test, job.task_type, r, job_id)
 
+                # --- Additional explainability artifacts (confusion matrix, feature importance,
+                # prediction samples) so the validation page can render rich charts. ---
+                try:
+                    eval_report["explainability"] = _explainability(
+                        model, features, X_test, y_test, job.task_type
+                    )
+                except Exception as exc:
+                    log_msg(r, job_id, f"Skipped explainability: {exc}", "WARNING")
+
                 for metric_name, metric_val in eval_report.get("test", {}).items():
                     if isinstance(metric_val, (int, float)):
                         mlflow.log_metric(f"test_{metric_name}", metric_val)
@@ -420,3 +429,70 @@ def _evaluate(model, X_train, y_train, X_val, y_val, X_test, y_test, task_type: 
 
     log_msg(r, job_id, f"Test metrics: {report.get('test', {})}")
     return report
+
+
+def _explainability(model, features: list[str], X_test, y_test, task_type: str) -> dict:
+    """
+    Compute artifacts the post-training validation page renders:
+      - feature_importance: ranked list of (feature, importance)
+      - confusion_matrix: 2D matrix + class labels (classification only)
+      - predictions_sample: up to 200 (true, predicted) pairs (regression: residuals plot)
+    Best-effort — failures are caught by the caller.
+    """
+    out: dict = {}
+
+    # Feature importance via model attribute, falling back to coefficients.
+    importances: list[float] | None = None
+    if hasattr(model, "feature_importances_"):
+        importances = [float(v) for v in model.feature_importances_]
+    elif hasattr(model, "coef_"):
+        coef = np.asarray(model.coef_)
+        if coef.ndim > 1:
+            coef = np.mean(np.abs(coef), axis=0)
+        importances = [float(abs(v)) for v in coef]
+
+    if importances is not None and len(importances) == len(features):
+        ranked = sorted(
+            [{"feature": f, "importance": round(i, 4)} for f, i in zip(features, importances)],
+            key=lambda r: r["importance"],
+            reverse=True,
+        )
+        out["feature_importance"] = ranked[:30]
+
+    if task_type == "classification" and y_test is not None:
+        try:
+            preds = model.predict(X_test)
+            cm = confusion_matrix(y_test, preds)
+            classes = sorted({*y_test.tolist(), *preds.tolist()})
+            out["confusion_matrix"] = {
+                "labels": [str(c) for c in classes],
+                "matrix": [[int(v) for v in row] for row in cm.tolist()],
+            }
+            # Per-class report
+            report_dict = classification_report(y_test, preds, output_dict=True, zero_division=0)
+            out["per_class"] = {
+                str(k): {
+                    "precision": round(float(v["precision"]), 4),
+                    "recall": round(float(v["recall"]), 4),
+                    "f1": round(float(v["f1-score"]), 4),
+                    "support": int(v["support"]),
+                }
+                for k, v in report_dict.items()
+                if isinstance(v, dict) and "precision" in v
+            }
+        except Exception:
+            pass
+
+    if task_type == "regression" and y_test is not None:
+        try:
+            preds = model.predict(X_test)
+            n = min(200, len(preds))
+            idx = np.random.RandomState(42).choice(len(preds), size=n, replace=False)
+            out["predictions_sample"] = [
+                {"actual": float(y_test[i]), "predicted": float(preds[i]), "residual": float(y_test[i] - preds[i])}
+                for i in idx
+            ]
+        except Exception:
+            pass
+
+    return out

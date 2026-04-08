@@ -3,7 +3,7 @@ import { jobsApi, datasetsApi, modelsApi } from "@/api/client";
 import { useNavigate } from "react-router-dom";
 import StatusBadge from "@/components/StatusBadge";
 import { formatDate, formatDuration } from "@/lib/utils";
-import { Database, Play, BarChart3, Clock, Plus } from "lucide-react";
+import { Database, Play, BarChart3, Clock, Sparkles } from "lucide-react";
 
 interface StatCardProps {
   label: string;
@@ -44,11 +44,11 @@ export default function Dashboard() {
           <p className="text-sm text-muted-foreground">ML Training Platform overview</p>
         </div>
         <button
-          onClick={() => navigate("/jobs/new")}
+          onClick={() => navigate("/wizard")}
           className="flex items-center gap-2 bg-primary text-primary-foreground px-4 py-2 rounded-md text-sm font-medium hover:bg-primary/90 transition-colors"
         >
-          <Plus className="h-4 w-4" />
-          New Training Job
+          <Sparkles className="h-4 w-4" />
+          Train a Model
         </button>
       </div>
 
