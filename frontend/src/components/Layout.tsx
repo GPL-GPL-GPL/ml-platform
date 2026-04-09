@@ -1,4 +1,4 @@
-import { Outlet, NavLink, useNavigate } from "react-router-dom";
+import { Outlet, NavLink, useNavigate, Link } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import {
   LayoutDashboard,
@@ -118,18 +118,21 @@ export default function Layout() {
             </p>
             {learnLinks.map((link) => (
               <HoverHelp key={link.conceptId} help={`Quick explainer: ${link.label}`} side="right">
-                <button
-                  onClick={() => {
-                    // Navigate to wizard with concept focus (or could be a modal)
-                    navigate("/wizard");
-                  }}
+                <Link
+                  to={`/learn#${link.conceptId}`}
                   className="flex items-center gap-3 px-3 py-1.5 rounded-md text-xs text-muted-foreground hover:bg-accent hover:text-accent-foreground transition-colors w-full"
                 >
                   <BookOpen className="h-3.5 w-3.5" />
                   {link.label}
-                </button>
+                </Link>
               </HoverHelp>
             ))}
+            <Link
+              to="/learn"
+              className="flex items-center gap-3 px-3 py-1.5 rounded-md text-[10px] text-muted-foreground/60 hover:text-muted-foreground hover:bg-accent transition-colors w-full"
+            >
+              View all guides &rarr;
+            </Link>
           </div>
         </nav>
 

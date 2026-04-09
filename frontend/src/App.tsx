@@ -13,6 +13,7 @@ import TrainingResults from "@/pages/TrainingResults";
 import ModelRegistry from "@/pages/ModelRegistry";
 import ModelComparison from "@/pages/ModelComparison";
 import Admin from "@/pages/Admin";
+import Learn from "@/pages/Learn";
 
 function PrivateRoute({ children }: { children: React.ReactNode }) {
   const { user, loading } = useAuth();
@@ -44,6 +45,7 @@ function AppRoutes() {
         <Route path="models" element={<ModelRegistry />} />
         <Route path="models/compare" element={<ModelComparison />} />
         <Route path="admin" element={<Admin />} />
+        <Route path="learn" element={<Learn />} />
       </Route>
     </Routes>
   );
