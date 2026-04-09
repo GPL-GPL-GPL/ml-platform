@@ -9,8 +9,8 @@ class Settings(BaseSettings):
     app_name: str = "ML Training Platform"
     environment: str = "development"
     secret_key: str = "changeme-in-production-32chars-min"
-    access_token_expire_minutes: int = 15
-    refresh_token_expire_days: int = 7
+    access_token_expire_minutes: int = 480
+    refresh_token_expire_days: int = 30
 
     # Database
     database_url: str = "postgresql+asyncpg://mlplatform:mlplatform@localhost:5432/mlplatform"

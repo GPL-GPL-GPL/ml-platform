@@ -30,7 +30,10 @@ async def login(body: LoginRequest, request: Request, db: AsyncSession = Depends
     )
     db.add(log)
 
-    return TokenResponse(access_token=create_access_token(user.id))
+    return TokenResponse(
+        access_token=create_access_token(user.id),
+        refresh_token=create_refresh_token(user.id),
+    )
 
 
 @router.post("/refresh", response_model=TokenResponse)
@@ -49,7 +52,10 @@ async def refresh(body: TokenRefreshRequest, db: AsyncSession = Depends(get_db))
     if not user or not user.is_active:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="User not found")
 
-    return TokenResponse(access_token=create_access_token(user.id))
+    return TokenResponse(
+        access_token=create_access_token(user.id),
+        refresh_token=create_refresh_token(user.id),
+    )
 
 
 @router.get("/me", response_model=UserOut)

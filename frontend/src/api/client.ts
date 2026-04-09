@@ -1,4 +1,4 @@
-import axios from "axios";
+import axios, { AxiosError, InternalAxiosRequestConfig } from "axios";
 
 const BASE = import.meta.env.VITE_API_URL || "";
 
@@ -14,12 +14,54 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
+// --- Silent refresh on 401 ----------------------------------------------------
+//
+// When a request comes back 401, try once to swap our refresh token for a new
+// access token and replay the original request. Only kick the user back to
+// /login if the refresh itself fails. A single in-flight refresh promise is
+// shared across concurrent requests so we don't pile up duplicate refreshes.
+
+let refreshInFlight: Promise<string | null> | null = null;
+
+async function performRefresh(): Promise<string | null> {
+  const refreshToken = localStorage.getItem("refresh_token");
+  if (!refreshToken) return null;
+  try {
+    // Use a bare axios call so the interceptor doesn't recurse on 401.
+    const res = await axios.post(`${BASE}/api/auth/refresh`, { refresh_token: refreshToken });
+    const { access_token, refresh_token: newRefresh } = res.data;
+    localStorage.setItem("access_token", access_token);
+    if (newRefresh) localStorage.setItem("refresh_token", newRefresh);
+    return access_token;
+  } catch {
+    return null;
+  }
+}
+
 api.interceptors.response.use(
   (res) => res,
-  async (error) => {
-    if (error.response?.status === 401) {
+  async (error: AxiosError) => {
+    const original = error.config as InternalAxiosRequestConfig & { _retried?: boolean };
+    const status = error.response?.status;
+
+    // Don't try to refresh on auth endpoints themselves — that's an infinite loop.
+    const url = original?.url || "";
+    const isAuthCall = url.includes("/auth/login") || url.includes("/auth/refresh");
+
+    if (status === 401 && !original._retried && !isAuthCall) {
+      original._retried = true;
+      refreshInFlight = refreshInFlight ?? performRefresh().finally(() => { refreshInFlight = null; });
+      const newToken = await refreshInFlight;
+      if (newToken) {
+        original.headers.Authorization = `Bearer ${newToken}`;
+        return api.request(original);
+      }
+      // Refresh failed — clear and bounce.
       localStorage.removeItem("access_token");
-      window.location.href = "/login";
+      localStorage.removeItem("refresh_token");
+      if (window.location.pathname !== "/login") {
+        window.location.href = "/login";
+      }
     }
     return Promise.reject(error);
   }
