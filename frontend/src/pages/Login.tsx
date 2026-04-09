@@ -46,13 +46,13 @@ export default function Login() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-muted/40 relative">
-      <div className="bg-card border rounded-lg shadow-sm p-8 w-full max-w-sm">
-        <div className="flex items-center gap-2 mb-6">
-          <FlaskConical className="h-6 w-6 text-primary" />
-          <span className="font-bold text-lg">ML Platform</span>
+    <div className="min-h-screen flex items-center justify-center bg-background relative">
+      <div className="bg-card border rounded-xl shadow-sm p-8 w-full max-w-sm">
+        <div className="flex items-center gap-2.5 mb-6">
+          <FlaskConical className="h-5 w-5 text-primary" />
+          <span className="font-semibold text-base">ML Platform</span>
         </div>
-        <h1 className="text-xl font-semibold mb-1">Sign in</h1>
+        <h1 className="text-lg font-semibold mb-1">Sign in</h1>
         <p className="text-sm text-muted-foreground mb-6">Enter your credentials to continue</p>
 
         <form onSubmit={handleSubmit} className="space-y-4">
@@ -63,7 +63,7 @@ export default function Login() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required
-              className="w-full border rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+              className="w-full border rounded-lg px-3 py-2 text-sm bg-background focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
               placeholder="you@company.com"
             />
           </div>
@@ -74,7 +74,7 @@ export default function Login() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               required
-              className="w-full border rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+              className="w-full border rounded-lg px-3 py-2 text-sm bg-background focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
             />
           </div>
 
@@ -83,7 +83,7 @@ export default function Login() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full bg-primary text-primary-foreground rounded-md py-2 text-sm font-medium hover:bg-primary/90 transition-colors disabled:opacity-60"
+            className="w-full bg-primary text-primary-foreground rounded-lg py-2.5 text-sm font-medium hover:bg-primary/90 transition-colors disabled:opacity-60"
           >
             {loading ? "Signing in..." : "Sign in"}
           </button>
@@ -98,7 +98,7 @@ export default function Login() {
           onClick={devLogin}
           disabled={loading}
           title={`One-click login as ${DEV_LOGIN_EMAIL} (dev only)`}
-          className="fixed bottom-6 right-6 z-50 flex items-center gap-3 rounded-full bg-amber-500 px-7 py-5 text-base font-bold text-white shadow-2xl ring-4 ring-amber-500/30 transition-all hover:bg-amber-600 hover:scale-105 disabled:opacity-60 disabled:hover:scale-100"
+          className="fixed bottom-5 right-5 z-50 flex items-center gap-2 rounded-full bg-amber-500 px-5 py-2.5 text-sm font-medium text-white shadow-lg transition-all hover:bg-amber-600 hover:shadow-xl disabled:opacity-60"
         >
           <Zap className="h-6 w-6" />
           DEV LOGIN

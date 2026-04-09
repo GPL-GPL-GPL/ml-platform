@@ -99,7 +99,7 @@ export default function Datasets() {
         <HoverHelp help="Upload a new dataset. Accepts CSV, Excel, Parquet, or JSON. The platform auto-profiles every column once the upload completes.">
           <button
             onClick={() => fileInputRef.current?.click()}
-            className="flex items-center gap-2 bg-primary text-primary-foreground px-4 py-2 rounded-md text-sm font-medium hover:bg-primary/90 transition-colors"
+            className="flex items-center gap-2 bg-primary text-primary-foreground px-4 py-2 rounded-lg text-sm font-medium hover:bg-primary/90 transition-colors shadow-sm"
           >
             <Upload className="h-4 w-4" />
             Upload Dataset
@@ -110,7 +110,7 @@ export default function Datasets() {
 
       {/* Educational context for first-time users */}
       {datasets.length === 0 && !isLoading && (
-        <div className="border rounded-lg p-4 bg-amber-500/5 border-amber-500/20 flex items-start gap-3">
+        <div className="border rounded-xl p-4 bg-amber-500/5 border-amber-500/20 flex items-start gap-3">
           <Lightbulb className="h-4 w-4 text-amber-500 shrink-0 mt-0.5" />
           <div className="text-xs leading-relaxed text-muted-foreground">
             <p className="font-medium text-foreground mb-1">What makes a good dataset?</p>
@@ -128,7 +128,7 @@ export default function Datasets() {
       <div
         onDrop={handleDrop}
         onDragOver={(e) => e.preventDefault()}
-        className="border-2 border-dashed rounded-lg p-8 text-center text-sm text-muted-foreground hover:border-primary/50 transition-colors"
+        className="border-2 border-dashed rounded-xl p-8 text-center text-sm text-muted-foreground hover:border-primary/40 transition-colors"
       >
         {uploadProgress !== null ? (
           <div className="space-y-2">
@@ -150,11 +150,11 @@ export default function Datasets() {
       {isLoading ? (
         <div className="text-sm text-muted-foreground">Loading...</div>
       ) : datasets.length === 0 ? (
-        <div className="border rounded-lg p-8 text-center text-muted-foreground text-sm">
+        <div className="border rounded-xl p-8 text-center text-muted-foreground text-sm">
           No datasets yet. Upload your first dataset to get started.
         </div>
       ) : (
-        <div className="border rounded-lg divide-y">
+        <div className="border rounded-xl divide-y">
           {datasets.map((ds) => (
             <div key={ds.id}>
               <div

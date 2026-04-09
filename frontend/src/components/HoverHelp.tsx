@@ -98,7 +98,7 @@ export default function HoverHelp({
         <span
           role="tooltip"
           className={cn(
-            "absolute z-[60] w-60 rounded-md border bg-popover p-2.5 text-xs leading-relaxed text-popover-foreground shadow-lg pointer-events-none",
+            "absolute z-[60] w-60 rounded-xl border bg-popover p-3 text-xs leading-relaxed text-popover-foreground shadow-md pointer-events-none",
             sideClasses[side],
             tooltipClassName
           )}

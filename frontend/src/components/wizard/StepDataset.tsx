@@ -65,7 +65,7 @@ export default function StepDataset() {
           </p>
           <Link
             to="/datasets"
-            className="inline-flex items-center gap-2 bg-primary text-primary-foreground px-4 py-2 rounded-md text-sm font-medium hover:bg-primary/90"
+            className="inline-flex items-center gap-2 bg-primary text-primary-foreground px-4 py-2 rounded-lg text-sm font-medium hover:bg-primary/90 shadow-sm"
           >
             <Upload className="h-4 w-4" />
             Go to Datasets

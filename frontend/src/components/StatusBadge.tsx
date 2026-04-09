@@ -1,33 +1,33 @@
 import { cn } from "@/lib/utils";
 
 const STATUS_STYLES: Record<string, string> = {
-  PENDING: "bg-gray-100 text-gray-700",
-  QUEUED: "bg-blue-100 text-blue-700",
-  PREPROCESSING: "bg-yellow-100 text-yellow-700",
-  RUNNING: "bg-indigo-100 text-indigo-700",
-  COMPLETED: "bg-green-100 text-green-700",
-  FAILED: "bg-red-100 text-red-700",
-  CANCELLED: "bg-gray-100 text-gray-500",
-  CANCELLING: "bg-orange-100 text-orange-700",
-  PREPROCESSING_FAILED: "bg-red-100 text-red-700",
+  PENDING: "bg-muted text-muted-foreground",
+  QUEUED: "bg-sky-500/10 text-sky-600 dark:text-sky-400",
+  PREPROCESSING: "bg-amber-500/10 text-amber-600 dark:text-amber-400",
+  RUNNING: "bg-indigo-500/10 text-indigo-600 dark:text-indigo-400",
+  COMPLETED: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400",
+  FAILED: "bg-rose-500/10 text-rose-600 dark:text-rose-400",
+  CANCELLED: "bg-muted text-muted-foreground",
+  CANCELLING: "bg-orange-500/10 text-orange-600 dark:text-orange-400",
+  PREPROCESSING_FAILED: "bg-rose-500/10 text-rose-600 dark:text-rose-400",
   // Dataset statuses
-  UPLOADING: "bg-blue-100 text-blue-700",
-  UPLOADED: "bg-yellow-100 text-yellow-700",
-  READY: "bg-green-100 text-green-700",
-  ERROR: "bg-red-100 text-red-700",
+  UPLOADING: "bg-sky-500/10 text-sky-600 dark:text-sky-400",
+  UPLOADED: "bg-amber-500/10 text-amber-600 dark:text-amber-400",
+  READY: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400",
+  ERROR: "bg-rose-500/10 text-rose-600 dark:text-rose-400",
   // Model stages
-  NONE: "bg-gray-100 text-gray-700",
-  STAGING: "bg-yellow-100 text-yellow-700",
-  PRODUCTION: "bg-green-100 text-green-700",
-  ARCHIVED: "bg-gray-100 text-gray-400",
+  NONE: "bg-muted text-muted-foreground",
+  STAGING: "bg-amber-500/10 text-amber-600 dark:text-amber-400",
+  PRODUCTION: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400",
+  ARCHIVED: "bg-muted text-muted-foreground/60",
 };
 
 export default function StatusBadge({ status }: { status: string }) {
   return (
     <span
       className={cn(
-        "inline-flex items-center px-2 py-0.5 rounded text-xs font-medium",
-        STATUS_STYLES[status] || "bg-gray-100 text-gray-700"
+        "inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-medium tracking-wide",
+        STATUS_STYLES[status] || "bg-muted text-muted-foreground"
       )}
     >
       {status.replace("_", " ")}

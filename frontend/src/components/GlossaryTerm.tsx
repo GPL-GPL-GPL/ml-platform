@@ -56,9 +56,9 @@ export default function GlossaryTerm({ term, children }: GlossaryTermProps) {
         <span
           id={`glossary-${term}`}
           role="tooltip"
-          className="absolute z-[60] bottom-full left-1/2 -translate-x-1/2 mb-2 w-64 rounded-md border bg-popover p-2.5 text-xs leading-relaxed text-popover-foreground shadow-lg pointer-events-none animate-fade-in"
+          className="absolute z-[60] bottom-full left-1/2 -translate-x-1/2 mb-2 w-64 rounded-xl border bg-popover p-3 text-xs leading-relaxed text-popover-foreground shadow-md pointer-events-none animate-fade-in"
         >
-          <span className="block font-semibold text-foreground mb-0.5 font-body">
+          <span className="block font-medium text-foreground mb-0.5">
             {term.replace(/_/g, " ")}
           </span>
           {definition}

@@ -17,13 +17,13 @@ interface StatCardProps {
 
 function StatCard({ label, value, icon: Icon, sub, help }: StatCardProps) {
   const card = (
-    <div className="bg-card border rounded-lg p-5 transition-colors hover:border-primary/30">
+    <div className="bg-card border rounded-xl p-5 transition-colors hover:border-primary/20 hover:shadow-sm">
       <div className="flex items-center justify-between mb-3">
-        <span className="text-sm text-muted-foreground font-body">{label}</span>
-        <Icon className="h-4 w-4 text-muted-foreground" />
+        <span className="text-[13px] text-muted-foreground">{label}</span>
+        <Icon className="h-4 w-4 text-muted-foreground/60" />
       </div>
-      <p className="text-2xl font-bold font-mono tabular-nums">{value}</p>
-      {sub && <p className="text-xs text-muted-foreground mt-1">{sub}</p>}
+      <p className="text-2xl font-semibold tabular-nums">{value}</p>
+      {sub && <p className="text-xs text-muted-foreground mt-1.5">{sub}</p>}
     </div>
   );
   return help ? <HoverHelp help={help}>{card}</HoverHelp> : card;
@@ -51,7 +51,7 @@ export default function Dashboard() {
         <HoverHelp help="Open the guided 7-step training wizard. Pick a dataset, choose what to predict, select features, and launch a training run.">
           <button
             onClick={() => navigate("/wizard")}
-            className="flex items-center gap-2 bg-primary text-primary-foreground px-4 py-2 rounded-md text-sm font-medium hover:bg-primary/90 transition-colors"
+            className="flex items-center gap-2 bg-primary text-primary-foreground px-4 py-2 rounded-lg text-sm font-medium hover:bg-primary/90 transition-colors shadow-sm"
           >
             <Sparkles className="h-4 w-4" />
             Train a Model
@@ -61,7 +61,7 @@ export default function Dashboard() {
 
       {/* First-time educational welcome */}
       {isFirstTime && (
-        <div className="border rounded-xl p-6 bg-gradient-to-br from-primary/5 via-transparent to-amber-500/5">
+        <div className="border rounded-xl p-6 bg-gradient-to-br from-primary/5 via-transparent to-amber-500/5 shadow-sm">
           <div className="flex items-start gap-4">
             <div className="rounded-lg bg-primary/10 p-2.5 shrink-0">
               <Lightbulb className="h-5 w-5 text-primary" />
@@ -83,14 +83,14 @@ export default function Dashboard() {
               <div className="flex gap-3 pt-1">
                 <button
                   onClick={() => navigate("/datasets")}
-                  className="flex items-center gap-2 bg-primary text-primary-foreground px-4 py-2 rounded-md text-sm font-medium hover:bg-primary/90 transition-colors"
+                  className="flex items-center gap-2 bg-primary text-primary-foreground px-4 py-2 rounded-lg text-sm font-medium hover:bg-primary/90 transition-colors shadow-sm"
                 >
                   Upload your first dataset
                   <ArrowRight className="h-4 w-4" />
                 </button>
                 <button
                   onClick={() => navigate("/wizard")}
-                  className="flex items-center gap-2 border px-4 py-2 rounded-md text-sm font-medium hover:bg-muted/50 transition-colors"
+                  className="flex items-center gap-2 border px-4 py-2 rounded-lg text-sm font-medium hover:bg-muted/50 transition-colors"
                 >
                   Skip to wizard (if data is uploaded)
                 </button>
@@ -141,7 +141,7 @@ export default function Dashboard() {
       <div>
         <h2 className="text-base font-semibold mb-3 font-body">Recent Jobs</h2>
         {jobs.length === 0 ? (
-          <div className="border rounded-lg p-8 text-center text-muted-foreground text-sm">
+          <div className="border rounded-xl p-8 text-center text-muted-foreground text-sm">
             <p>No jobs yet. Start your first training run.</p>
             <p className="text-xs mt-2">
               Each job trains a <GlossaryTerm term="random_forest">model</GlossaryTerm> on your data
@@ -149,7 +149,7 @@ export default function Dashboard() {
             </p>
           </div>
         ) : (
-          <div className="border rounded-lg divide-y">
+          <div className="border rounded-xl divide-y">
             {jobs.slice(0, 10).map((job: {
               id: string;
               name: string;
@@ -190,12 +190,12 @@ export default function Dashboard() {
 
 function StepPreview({ number, title, description }: { number: number; title: string; description: string }) {
   return (
-    <div className="border rounded-lg p-3 bg-card">
+    <div className="border rounded-xl p-3.5 bg-card">
       <div className="flex items-center gap-2 mb-1.5">
-        <span className="h-5 w-5 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-[10px] font-bold">
+        <span className="h-5 w-5 rounded-full bg-primary/15 text-primary flex items-center justify-center text-[10px] font-semibold">
           {number}
         </span>
-        <p className="font-medium text-foreground">{title}</p>
+        <p className="font-medium text-foreground text-[13px]">{title}</p>
       </div>
       <p className="text-muted-foreground leading-relaxed">{description}</p>
     </div>

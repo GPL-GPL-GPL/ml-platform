@@ -23,7 +23,7 @@
     --border: 214 20% 90%;
     --input: 214 20% 90%;
     --ring: 162 80% 35%;
-    --radius: 0.5rem;
+    --radius: 0.625rem;
 
     /* Educational accent — amber/gold for "learn more" elements */
     --learn: 38 92% 50%;
@@ -72,7 +72,7 @@
     @apply border-border;
   }
   html {
-    font-family: 'Onest', system-ui, -apple-system, sans-serif;
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
   }
   body {
     @apply bg-background text-foreground;
@@ -84,8 +84,9 @@
 
 /* ── Typography utilities ─────────────────────────────────────────────────── */
 .font-display {
-  font-family: 'Syne', system-ui, sans-serif;
+  font-family: 'Inter', system-ui, sans-serif;
   letter-spacing: -0.02em;
+  font-weight: 700;
 }
 
 /* ── Glossary term underline ──────────────────────────────────────────────── */
@@ -114,15 +115,32 @@
 .metric-warn-bg { background-color: hsl(var(--warn) / 0.1); }
 .metric-poor-bg { background-color: hsl(var(--poor) / 0.1); }
 
-/* ── Subtle noise texture (like contract tool) ────────────────────────────── */
+/* ── Subtle noise texture ─────────────────────────────────────────────────── */
 body::before {
   content: '';
   position: fixed;
   inset: 0;
   pointer-events: none;
   z-index: 9999;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)' opacity='0.018'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)' opacity='0.01'/%3E%3C/svg%3E");
   background-attachment: fixed;
+}
+
+/* ── Base input styling ──────────────────────────────────────────────────── */
+input[type="text"],
+input[type="email"],
+input[type="password"],
+input[type="number"],
+input[type="search"],
+select {
+  background: hsl(var(--background));
+  border-color: hsl(var(--border));
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+input:focus,
+select:focus {
+  border-color: hsl(var(--primary));
+  box-shadow: 0 0 0 2px hsl(var(--primary) / 0.12);
 }
 
 /* ── Tabular numbers everywhere for data ──────────────────────────────────── */

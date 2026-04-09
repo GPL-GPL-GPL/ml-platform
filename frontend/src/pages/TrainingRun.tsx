@@ -185,7 +185,7 @@ export default function TrainingRun() {
               <button
                 onClick={() => cancelMutation.mutate()}
                 disabled={cancelMutation.isPending}
-                className="flex items-center gap-2 border border-destructive text-destructive px-3 py-1.5 rounded-md text-sm hover:bg-destructive/10"
+                className="flex items-center gap-2 border border-destructive/40 text-destructive px-3 py-1.5 rounded-lg text-sm hover:bg-destructive/10"
               >
                 <StopCircle className="h-4 w-4" />
                 Cancel
@@ -363,7 +363,7 @@ export default function TrainingRun() {
         <div className="flex justify-center pt-2">
           <button
             onClick={() => navigate(`/jobs/${jobId}/results`)}
-            className="bg-primary text-primary-foreground px-5 py-2 rounded-md text-sm font-medium hover:bg-primary/90"
+            className="bg-primary text-primary-foreground px-5 py-2.5 rounded-lg text-sm font-medium hover:bg-primary/90 shadow-sm"
           >
             Open the results page
           </button>

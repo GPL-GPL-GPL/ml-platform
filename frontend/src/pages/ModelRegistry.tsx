@@ -86,7 +86,7 @@ export default function ModelRegistry() {
             <HoverHelp help="Compare the selected models side-by-side. See which metrics improved and which hyperparameters changed.">
               <button
                 onClick={handleCompare}
-                className="flex items-center gap-2 border px-3 py-1.5 rounded-md text-sm font-medium hover:bg-muted/50 transition-colors"
+                className="flex items-center gap-2 border px-3 py-1.5 rounded-lg text-sm font-medium hover:bg-muted/50 transition-colors"
               >
                 <GitCompare className="h-4 w-4" />
                 Compare ({selectedIds.length})
@@ -98,7 +98,7 @@ export default function ModelRegistry() {
 
       {/* Educational context */}
       {models.length > 0 && models.length <= 3 && (
-        <div className="flex items-start gap-3 border rounded-lg p-4 bg-amber-500/5 border-amber-500/20">
+        <div className="flex items-start gap-3 border rounded-xl p-4 bg-amber-500/5 border-amber-500/20">
           <Lightbulb className="h-4 w-4 text-amber-500 shrink-0 mt-0.5" />
           <div className="text-xs text-muted-foreground leading-relaxed">
             <p className="font-medium text-foreground mb-1">How model stages work</p>
@@ -118,8 +118,8 @@ export default function ModelRegistry() {
           <HoverHelp key={s} help={s === "ALL" ? "Show models in all stages." : STAGE_HELP[s]}>
             <button
               onClick={() => setStageFilter(s)}
-              className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors ${
-                stageFilter === s ? "bg-primary text-primary-foreground" : "border hover:bg-muted/50"
+              className={`px-3 py-1.5 rounded-full text-xs font-medium transition-colors ${
+                stageFilter === s ? "bg-primary/10 text-primary" : "border hover:bg-muted/50 text-muted-foreground"
               }`}
             >
               {s}
@@ -131,11 +131,11 @@ export default function ModelRegistry() {
       {isLoading ? (
         <div className="text-sm text-muted-foreground">Loading models...</div>
       ) : filtered.length === 0 ? (
-        <div className="border rounded-lg p-8 text-center text-muted-foreground text-sm">
+        <div className="border rounded-xl p-8 text-center text-muted-foreground text-sm">
           No models yet. Complete a training job to register a model.
         </div>
       ) : (
-        <div className="border rounded-lg divide-y">
+        <div className="border rounded-xl divide-y">
           {filtered.map((model) => (
             <div key={model.id} className="px-4 py-3 hover:bg-muted/20">
               <div className="flex items-center justify-between">
@@ -163,7 +163,7 @@ export default function ModelRegistry() {
                       <select
                         value={model.stage}
                         onChange={(e) => promoteMutation.mutate({ id: model.id, stage: e.target.value })}
-                        className="text-xs border rounded px-2 py-1 bg-background"
+                        className="text-xs border rounded-lg px-2 py-1 bg-background"
                       >
                         <option value="NONE">None</option>
                         <option value="STAGING">Staging</option>

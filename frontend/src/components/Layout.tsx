@@ -62,10 +62,10 @@ export default function Layout() {
   return (
     <div className="flex h-screen bg-background font-body">
       {/* Sidebar */}
-      <aside className="w-60 flex flex-col border-r bg-card">
-        <div className="flex items-center gap-2 px-4 py-5 border-b">
-          <FlaskConical className="h-6 w-6 text-primary" />
-          <span className="font-display font-bold text-sm tracking-tight">ML Platform</span>
+      <aside className="w-56 flex flex-col border-r bg-card/80">
+        <div className="flex items-center gap-2.5 px-4 py-4 border-b">
+          <FlaskConical className="h-5 w-5 text-primary" />
+          <span className="font-semibold text-sm tracking-tight">ML Platform</span>
         </div>
 
         <nav className="flex-1 py-4 px-2 space-y-1 overflow-y-auto">
@@ -76,10 +76,10 @@ export default function Layout() {
                 end={item.exact}
                 className={({ isActive }) =>
                   cn(
-                    "flex items-center gap-3 px-3 py-2 rounded-md text-sm transition-colors w-full",
+                    "flex items-center gap-3 px-3 py-2 rounded-lg text-[13px] transition-colors w-full",
                     isActive
-                      ? "bg-primary text-primary-foreground"
-                      : "text-muted-foreground hover:bg-accent hover:text-accent-foreground"
+                      ? "bg-primary/10 text-primary font-medium"
+                      : "text-muted-foreground hover:bg-muted/60 hover:text-foreground"
                   )
                 }
               >
@@ -98,10 +98,10 @@ export default function Layout() {
                 to="/admin"
                 className={({ isActive }) =>
                   cn(
-                    "flex items-center gap-3 px-3 py-2 rounded-md text-sm transition-colors w-full",
+                    "flex items-center gap-3 px-3 py-2 rounded-lg text-[13px] transition-colors w-full",
                     isActive
-                      ? "bg-primary text-primary-foreground"
-                      : "text-muted-foreground hover:bg-accent hover:text-accent-foreground"
+                      ? "bg-primary/10 text-primary font-medium"
+                      : "text-muted-foreground hover:bg-muted/60 hover:text-foreground"
                   )
                 }
               >
@@ -112,8 +112,8 @@ export default function Layout() {
           )}
 
           {/* Learn section */}
-          <div className="pt-4 mt-4 border-t">
-            <p className="px-3 mb-2 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground/60">
+          <div className="pt-3 mt-3 border-t">
+            <p className="px-3 mb-1.5 text-[10px] font-medium uppercase tracking-wider text-muted-foreground/50">
               Learn
             </p>
             {learnLinks.map((link) => (

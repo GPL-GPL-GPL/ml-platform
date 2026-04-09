@@ -37,7 +37,7 @@ export default function LearnMore({
   return (
     <div
       className={cn(
-        "border rounded-lg overflow-hidden transition-colors",
+        "border rounded-xl overflow-hidden transition-colors",
         open ? "bg-muted/30" : "bg-transparent",
         !isCompact && "learn-card",
         isSidebar && "border-0 border-l-2 border-l-amber-500/40 rounded-none pl-3",
@@ -59,7 +59,7 @@ export default function LearnMore({
           )}
         />
         <div className="flex-1 min-w-0">
-          <p className={cn("font-medium font-body", isCompact ? "text-xs" : "text-sm")}>
+          <p className={cn("font-medium", isCompact ? "text-xs" : "text-sm")}>
             {concept.title}
           </p>
           <p className={cn("text-muted-foreground mt-0.5", isCompact ? "text-[10px]" : "text-xs")}>

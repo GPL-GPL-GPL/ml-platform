@@ -68,7 +68,7 @@ export default function StepReview() {
           value={state.jobName}
           onChange={(e) => patch({ jobName: e.target.value })}
           placeholder={`${state.modelName || "Model"} on ${state.datasetName || "dataset"}`}
-          className="w-full border rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+          className="w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
         />
         <p className="text-xs text-muted-foreground mt-1">
           A friendly name so you can find this run later.

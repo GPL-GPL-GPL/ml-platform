@@ -149,7 +149,7 @@ export default function NewJob() {
               value={jobName}
               onChange={(e) => setJobName(e.target.value)}
               placeholder="e.g. Customer churn v1"
-              className="w-full border rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+              className="w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
             />
           </div>
           <div>
@@ -213,7 +213,7 @@ export default function NewJob() {
               <select
                 value={targetColumn}
                 onChange={(e) => setTargetColumn(e.target.value)}
-                className="w-full border rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+                className="w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
               >
                 <option value="">Auto-detect</option>
                 {availableColumns.map((col) => (
@@ -250,7 +250,7 @@ export default function NewJob() {
               <select
                 value={preprocessConfig.impute_strategy}
                 onChange={(e) => setPreprocessConfig((p) => ({ ...p, impute_strategy: e.target.value }))}
-                className="w-full border rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+                className="w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
               >
                 <option value="mean">Mean</option>
                 <option value="median">Median</option>
@@ -263,7 +263,7 @@ export default function NewJob() {
                 type="number" step="0.05" min="0.05" max="0.4"
                 value={preprocessConfig.test_size}
                 onChange={(e) => setPreprocessConfig((p) => ({ ...p, test_size: parseFloat(e.target.value) }))}
-                className="w-full border rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+                className="w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
               />
             </div>
             <div>
@@ -272,7 +272,7 @@ export default function NewJob() {
                 type="number" step="0.05" min="0.05" max="0.3"
                 value={preprocessConfig.val_size}
                 onChange={(e) => setPreprocessConfig((p) => ({ ...p, val_size: parseFloat(e.target.value) }))}
-                className="w-full border rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+                className="w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
               />
             </div>
           </div>
@@ -317,7 +317,7 @@ export default function NewJob() {
                       const parsed = typeof val === "number" ? (raw === "" ? null : parseFloat(raw)) : raw === "true" ? true : raw === "false" ? false : raw;
                       setHyperparams((p) => ({ ...p, [key]: parsed }));
                     }}
-                    className="flex-1 border rounded-md px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+                    className="flex-1 border rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
                   />
                 </div>
               ))}

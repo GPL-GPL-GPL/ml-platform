@@ -82,7 +82,7 @@ export default function ModelComparison() {
       {/* Metrics table */}
       <div>
         <h2 className="text-base font-semibold mb-3">Metrics</h2>
-        <div className="border rounded-lg overflow-x-auto">
+        <div className="border rounded-xl overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b bg-muted/30">
@@ -124,7 +124,7 @@ export default function ModelComparison() {
       {chartData.length > 0 && (
         <div>
           <h2 className="text-base font-semibold mb-3">Metric Overview</h2>
-          <div className="border rounded-lg p-4 h-64">
+          <div className="border rounded-xl p-4 h-64">
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={chartData} margin={{ left: 10, right: 10, top: 5, bottom: 5 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
@@ -152,7 +152,7 @@ export default function ModelComparison() {
       {/* Params diff */}
       <div>
         <h2 className="text-base font-semibold mb-3">Parameters</h2>
-        <div className="border rounded-lg overflow-x-auto">
+        <div className="border rounded-xl overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b bg-muted/30">

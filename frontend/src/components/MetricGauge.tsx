@@ -68,19 +68,19 @@ export default function MetricGauge({
   }
 
   return (
-    <div className={cn("border rounded-lg p-4 transition-colors", style.border)}>
-      <div className="flex items-center justify-between mb-1">
+    <div className={cn("border rounded-xl p-4 transition-colors", style.border)}>
+      <div className="flex items-center justify-between mb-1.5">
         <div className="flex items-center gap-1.5">
           <span className={cn("h-2 w-2 rounded-full", style.dot)} />
-          <p className="text-[10px] text-muted-foreground uppercase tracking-wide font-body">
+          <p className="text-[11px] text-muted-foreground tracking-wide">
             {info?.label || metricKey.replace(/_/g, " ")}
           </p>
         </div>
-        <span className={cn("text-[10px] font-medium uppercase tracking-wide", style.text)}>
+        <span className={cn("text-[10px] font-medium tracking-wide", style.text)}>
           {style.label}
         </span>
       </div>
-      <p className={cn("text-2xl font-bold tabular-nums font-mono", style.text)}>
+      <p className={cn("text-2xl font-semibold tabular-nums", style.text)}>
         {typeof value === "number" ? value.toFixed(4) : String(value)}
       </p>
       {info && (

@@ -142,7 +142,7 @@ export default function StepHyperparams() {
                 type={typeof val === "number" ? "number" : "text"}
                 value={val === null ? "" : String(val)}
                 onChange={(e) => updateParam(key, e.target.value)}
-                className="flex-1 border rounded-md px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+                className="flex-1 border rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
               />
             </div>
           ))}

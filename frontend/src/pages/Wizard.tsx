@@ -100,8 +100,8 @@ function Stepper() {
               <div
                 className={cn(
                   "h-7 w-7 rounded-full flex items-center justify-center text-xs font-medium transition-all",
-                  isCurrent && "bg-primary text-primary-foreground ring-4 ring-primary/20",
-                  isComplete && "bg-primary text-primary-foreground",
+                  isCurrent && "bg-primary text-primary-foreground ring-2 ring-primary/25 ring-offset-2 ring-offset-background",
+                  isComplete && "bg-primary/15 text-primary",
                   !isCurrent && !isComplete && "bg-muted text-muted-foreground",
                 )}
               >
@@ -194,7 +194,7 @@ function WizardInner() {
               type="button"
               onClick={() => setStep((s) => Math.max(0, s - 1))}
               disabled={step === 0}
-              className="flex items-center gap-2 px-4 py-2 border rounded-md text-sm font-medium hover:bg-muted/50 transition-colors disabled:opacity-40"
+              className="flex items-center gap-2 px-4 py-2 border rounded-lg text-sm font-medium hover:bg-muted/50 transition-colors disabled:opacity-40"
             >
               <ChevronLeft className="h-4 w-4" />
               Back
@@ -214,7 +214,7 @@ function WizardInner() {
                 type="button"
                 onClick={handleLaunch}
                 disabled={launchMutation.isPending || !canAdvance}
-                className="flex items-center gap-2 bg-primary text-primary-foreground px-5 py-2 rounded-md text-sm font-medium hover:bg-primary/90 transition-colors disabled:opacity-60"
+                className="flex items-center gap-2 bg-primary text-primary-foreground px-5 py-2 rounded-lg text-sm font-medium hover:bg-primary/90 transition-colors shadow-sm disabled:opacity-60"
               >
                 <Rocket className="h-4 w-4" />
                 {launchMutation.isPending ? "Launching..." : "Launch training"}
@@ -226,7 +226,7 @@ function WizardInner() {
                 type="button"
                 onClick={() => setStep((s) => Math.min(STEPS.length - 1, s + 1))}
                 disabled={!canAdvance}
-                className="flex items-center gap-2 bg-primary text-primary-foreground px-4 py-2 rounded-md text-sm font-medium hover:bg-primary/90 transition-colors disabled:opacity-40"
+                className="flex items-center gap-2 bg-primary text-primary-foreground px-4 py-2 rounded-lg text-sm font-medium hover:bg-primary/90 transition-colors shadow-sm disabled:opacity-40"
               >
                 Continue
                 <ChevronRight className="h-4 w-4" />

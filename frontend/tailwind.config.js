@@ -5,8 +5,8 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        display: ["'Syne'", "system-ui", "sans-serif"],
-        body: ["'Onest'", "system-ui", "sans-serif"],
+        display: ["'Inter'", "system-ui", "sans-serif"],
+        body: ["'Inter'", "system-ui", "sans-serif"],
         mono: ["'JetBrains Mono'", "'SF Mono'", "'Fira Code'", "monospace"],
       },
       colors: {
