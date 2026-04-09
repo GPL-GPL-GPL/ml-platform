@@ -171,10 +171,10 @@ export default function TrainingRun() {
   }
 
   return (
-    <div className="p-6 max-w-5xl mx-auto space-y-6">
+    <div className="p-5 max-w-5xl mx-auto space-y-4">
       <div className="flex items-start justify-between">
         <div>
-          <h1 className="text-2xl font-display font-bold tracking-tight">{job.name}</h1>
+          <h1 className="text-lg font-semibold tracking-tight">{job.name}</h1>
           <p className="text-sm text-muted-foreground">
             {job.model_type} · {job.task_type} · {job.started_at ? formatDuration(job.started_at) : "queued"}
           </p>
@@ -185,7 +185,7 @@ export default function TrainingRun() {
               <button
                 onClick={() => cancelMutation.mutate()}
                 disabled={cancelMutation.isPending}
-                className="flex items-center gap-2 border border-destructive/40 text-destructive px-3 py-1.5 rounded-lg text-sm hover:bg-destructive/10"
+                className="inline-flex items-center gap-1.5 border border-destructive/30 text-destructive h-8 px-3 rounded-md text-xs hover:bg-destructive/10"
               >
                 <StopCircle className="h-4 w-4" />
                 Cancel
@@ -363,7 +363,7 @@ export default function TrainingRun() {
         <div className="flex justify-center pt-2">
           <button
             onClick={() => navigate(`/jobs/${jobId}/results`)}
-            className="bg-primary text-primary-foreground px-5 py-2.5 rounded-lg text-sm font-medium hover:bg-primary/90 shadow-sm"
+            className="inline-flex items-center bg-primary text-primary-foreground h-8 px-4 rounded-md text-xs font-medium hover:bg-primary/90"
           >
             Open the results page
           </button>

@@ -1,35 +1,15 @@
-import { useState, useRef, useEffect, cloneElement, isValidElement, ReactElement } from "react";
+import { useState, useRef, useEffect, useCallback, cloneElement, isValidElement, ReactElement } from "react";
+import { createPortal } from "react-dom";
 import { cn } from "@/lib/utils";
 
 interface HoverHelpProps {
-  /** Plain-language explanation shown after the user hovers for `delay` ms. */
   help: string;
-  /** Hover delay in milliseconds before the tooltip appears (default 1500ms). */
   delay?: number;
-  /** Where to anchor the tooltip relative to the wrapped element. */
   side?: "top" | "bottom" | "left" | "right";
-  /** Element being wrapped. Must be a single React element (a button, link, etc). */
   children: ReactElement;
-  /** Optional className for the tooltip itself. */
   tooltipClassName?: string;
 }
 
-/**
- * Wrap any clickable / interactive element to give it a delayed hover tooltip
- * with a plain-language explanation. Designed to be applied liberally across
- * the UI so non-experts can discover what every button does without trial and
- * error. Default delay is 1.5s — long enough that incidental mouseovers don't
- * trigger it, short enough that intentional hovers do.
- *
- * Usage:
- *   <HoverHelp help="Starts a new training run from scratch.">
- *     <button onClick={launch}>Launch</button>
- *   </HoverHelp>
- *
- * The wrapped child must be a single element. We attach a span around it
- * (rather than cloning event handlers) so HoverHelp doesn't interfere with
- * the child's own onMouseEnter/onMouseLeave or focus handling.
- */
 export default function HoverHelp({
   help,
   delay = 1500,
@@ -38,6 +18,7 @@ export default function HoverHelp({
   tooltipClassName,
 }: HoverHelpProps) {
   const [open, setOpen] = useState(false);
+  const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
   const timer = useRef<number | null>(null);
   const wrapperRef = useRef<HTMLSpanElement>(null);
 
@@ -50,9 +31,40 @@ export default function HoverHelp({
 
   useEffect(() => () => clear(), []);
 
+  const updatePosition = useCallback(() => {
+    if (!wrapperRef.current) return;
+    const rect = wrapperRef.current.getBoundingClientRect();
+    const gap = 8;
+    let top = 0;
+    let left = 0;
+
+    switch (side) {
+      case "top":
+        top = rect.top - gap;
+        left = rect.left + rect.width / 2;
+        break;
+      case "bottom":
+        top = rect.bottom + gap;
+        left = rect.left + rect.width / 2;
+        break;
+      case "left":
+        top = rect.top + rect.height / 2;
+        left = rect.left - gap;
+        break;
+      case "right":
+        top = rect.top + rect.height / 2;
+        left = rect.right + gap;
+        break;
+    }
+    setPos({ top, left });
+  }, [side]);
+
   const handleEnter = () => {
     clear();
-    timer.current = window.setTimeout(() => setOpen(true), delay);
+    timer.current = window.setTimeout(() => {
+      updatePosition();
+      setOpen(true);
+    }, delay);
   };
 
   const handleLeave = () => {
@@ -61,8 +73,7 @@ export default function HoverHelp({
   };
 
   const handleFocus = () => {
-    // Keyboard users get the tooltip on focus, instantly — no delay needed
-    // because the focus action is intentional.
+    updatePosition();
     setOpen(true);
   };
 
@@ -70,18 +81,16 @@ export default function HoverHelp({
     return children;
   }
 
-  // Strip the native browser title attribute from the wrapped child if present,
-  // so we don't get a duplicate tooltip on top of ours.
   const childProps = children.props as Record<string, unknown> | null;
   const childWithoutTitle = childProps && "title" in childProps
     ? cloneElement(children, { title: undefined } as Record<string, unknown>)
     : children;
 
-  const sideClasses: Record<string, string> = {
-    top: "bottom-full left-1/2 -translate-x-1/2 mb-2",
-    bottom: "top-full left-1/2 -translate-x-1/2 mt-2",
-    left: "right-full top-1/2 -translate-y-1/2 mr-2",
-    right: "left-full top-1/2 -translate-y-1/2 ml-2",
+  const transformOrigin: Record<string, string> = {
+    top: "translate(-50%, -100%)",
+    bottom: "translate(-50%, 0)",
+    left: "translate(-100%, -50%)",
+    right: "translate(0, -50%)",
   };
 
   return (
@@ -94,17 +103,24 @@ export default function HoverHelp({
       onBlur={handleLeave}
     >
       {childWithoutTitle}
-      {open && (
+      {open && pos && createPortal(
         <span
           role="tooltip"
+          style={{
+            position: "fixed",
+            top: pos.top,
+            left: pos.left,
+            transform: transformOrigin[side],
+            zIndex: 9999,
+          }}
           className={cn(
-            "absolute z-[60] w-60 rounded-xl border bg-popover p-3 text-xs leading-relaxed text-popover-foreground shadow-md pointer-events-none",
-            sideClasses[side],
+            "w-56 rounded-lg border bg-popover p-2.5 text-xs leading-relaxed text-popover-foreground shadow-md pointer-events-none animate-fade-in",
             tooltipClassName
           )}
         >
           {help}
-        </span>
+        </span>,
+        document.body
       )}
     </span>
   );

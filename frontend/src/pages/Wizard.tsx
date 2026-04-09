@@ -81,7 +81,7 @@ const STEPS: StepDef[] = [
 function Stepper() {
   const { step, setStep, state } = useWizard();
   return (
-    <div className="flex items-center justify-between gap-1 mb-8 overflow-x-auto pb-2">
+    <div className="flex items-center justify-between gap-1 mb-5 overflow-x-auto pb-1">
       {STEPS.map((s, i) => {
         const isCurrent = i === step;
         const isComplete = i < step;
@@ -165,11 +165,11 @@ function WizardInner() {
 
   return (
     <div className="min-h-screen flex flex-col">
-      <div className="flex-1 max-w-4xl w-full mx-auto px-6 py-8">
+      <div className="flex-1 max-w-4xl w-full mx-auto px-5 py-5">
         <div className="mb-2 text-xs text-muted-foreground">
           Step {step + 1} of {STEPS.length}
         </div>
-        <h1 className="text-3xl font-display font-bold tracking-tight mb-1">Train a new model</h1>
+        <h1 className="text-xl font-semibold tracking-tight mb-1">Train a new model</h1>
         <p className="text-sm text-muted-foreground mb-6">
           We'll walk you through it. Hover any <span className="glossary-term cursor-default">dotted-underlined term</span> for a quick definition.
         </p>
@@ -188,13 +188,13 @@ function WizardInner() {
           </motion.div>
         </AnimatePresence>
 
-        <div className="flex items-center justify-between mt-10 pt-6 border-t">
+        <div className="flex items-center justify-between mt-6 pt-4 border-t">
           <HoverHelp help="Go back to the previous step. Your choices on this step are remembered.">
             <button
               type="button"
               onClick={() => setStep((s) => Math.max(0, s - 1))}
               disabled={step === 0}
-              className="flex items-center gap-2 px-4 py-2 border rounded-lg text-sm font-medium hover:bg-muted/50 transition-colors disabled:opacity-40"
+              className="inline-flex items-center gap-1.5 border h-8 px-3 rounded-md text-xs font-medium hover:bg-muted/50 transition-colors disabled:opacity-40"
             >
               <ChevronLeft className="h-4 w-4" />
               Back
@@ -214,7 +214,7 @@ function WizardInner() {
                 type="button"
                 onClick={handleLaunch}
                 disabled={launchMutation.isPending || !canAdvance}
-                className="flex items-center gap-2 bg-primary text-primary-foreground px-5 py-2 rounded-lg text-sm font-medium hover:bg-primary/90 transition-colors shadow-sm disabled:opacity-60"
+                className="inline-flex items-center gap-1.5 bg-primary text-primary-foreground h-8 px-3.5 rounded-md text-xs font-medium hover:bg-primary/90 transition-colors disabled:opacity-60"
               >
                 <Rocket className="h-4 w-4" />
                 {launchMutation.isPending ? "Launching..." : "Launch training"}
@@ -226,7 +226,7 @@ function WizardInner() {
                 type="button"
                 onClick={() => setStep((s) => Math.min(STEPS.length - 1, s + 1))}
                 disabled={!canAdvance}
-                className="flex items-center gap-2 bg-primary text-primary-foreground px-4 py-2 rounded-lg text-sm font-medium hover:bg-primary/90 transition-colors shadow-sm disabled:opacity-40"
+                className="inline-flex items-center gap-1.5 bg-primary text-primary-foreground h-8 px-3.5 rounded-md text-xs font-medium hover:bg-primary/90 transition-colors disabled:opacity-40"
               >
                 Continue
                 <ChevronRight className="h-4 w-4" />

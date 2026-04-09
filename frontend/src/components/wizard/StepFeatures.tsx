@@ -133,7 +133,7 @@ export default function StepFeatures() {
   return (
     <div className="space-y-6">
       <header>
-        <h2 className="text-2xl font-display font-bold tracking-tight">Pick your features</h2>
+        <h2 className="text-lg font-semibold tracking-tight">Pick your features</h2>
         <p className="text-sm text-muted-foreground mt-1">
           <GlossaryTerm term="feature_importance">Features</GlossaryTerm> are the inputs the model
           gets to look at. We've ranked every column by how predictive it looks; recommended ones

@@ -75,10 +75,10 @@ export default function ModelRegistry() {
   };
 
   return (
-    <div className="p-6 space-y-6 font-body">
+    <div className="p-5 space-y-4">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-display font-bold tracking-tight">Model Registry</h1>
+          <h1 className="text-lg font-semibold tracking-tight">Model Registry</h1>
           <p className="text-sm text-muted-foreground">Manage and promote trained models</p>
         </div>
         <div className="flex items-center gap-2">
@@ -86,7 +86,7 @@ export default function ModelRegistry() {
             <HoverHelp help="Compare the selected models side-by-side. See which metrics improved and which hyperparameters changed.">
               <button
                 onClick={handleCompare}
-                className="flex items-center gap-2 border px-3 py-1.5 rounded-lg text-sm font-medium hover:bg-muted/50 transition-colors"
+                className="inline-flex items-center gap-1.5 border h-8 px-3 rounded-md text-xs font-medium hover:bg-muted/50 transition-colors"
               >
                 <GitCompare className="h-4 w-4" />
                 Compare ({selectedIds.length})

@@ -63,9 +63,9 @@ export default function ModelComparison() {
   });
 
   return (
-    <div className="p-6 space-y-6 font-body">
+    <div className="p-5 space-y-4">
       <div>
-        <h1 className="text-2xl font-display font-bold tracking-tight">Model Comparison</h1>
+        <h1 className="text-lg font-semibold tracking-tight">Model Comparison</h1>
         <p className="text-sm text-muted-foreground">
           Comparing {runs.length} runs side by side. Green = best value for each metric.
         </p>

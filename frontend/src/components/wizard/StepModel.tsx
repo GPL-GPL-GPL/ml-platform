@@ -45,7 +45,7 @@ export default function StepModel() {
   return (
     <div className="space-y-6">
       <header>
-        <h2 className="text-2xl font-display font-bold tracking-tight">Choose a model</h2>
+        <h2 className="text-lg font-semibold tracking-tight">Choose a model</h2>
         <p className="text-sm text-muted-foreground mt-1">
           Different models trade off speed, <GlossaryTerm term="accuracy">accuracy</GlossaryTerm>,
           and interpretability. Start with the recommendation.

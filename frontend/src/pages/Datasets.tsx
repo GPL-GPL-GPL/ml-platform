@@ -90,16 +90,16 @@ export default function Datasets() {
   };
 
   return (
-    <div className="p-6 space-y-6 font-body">
+    <div className="p-5 space-y-4">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-display font-bold tracking-tight">Datasets</h1>
+          <h1 className="text-lg font-semibold tracking-tight">Datasets</h1>
           <p className="text-sm text-muted-foreground">Upload and manage training data</p>
         </div>
         <HoverHelp help="Upload a new dataset. Accepts CSV, Excel, Parquet, or JSON. The platform auto-profiles every column once the upload completes.">
           <button
             onClick={() => fileInputRef.current?.click()}
-            className="flex items-center gap-2 bg-primary text-primary-foreground px-4 py-2 rounded-lg text-sm font-medium hover:bg-primary/90 transition-colors shadow-sm"
+            className="inline-flex items-center gap-1.5 bg-primary text-primary-foreground h-8 px-3 rounded-md text-xs font-medium hover:bg-primary/90 transition-colors"
           >
             <Upload className="h-4 w-4" />
             Upload Dataset

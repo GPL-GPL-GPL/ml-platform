@@ -43,7 +43,7 @@ export default function StepTaskTarget() {
   return (
     <div className="space-y-6">
       <header>
-        <h2 className="text-2xl font-display font-bold tracking-tight">What are you trying to predict?</h2>
+        <h2 className="text-lg font-semibold tracking-tight">What are you trying to predict?</h2>
         <p className="text-sm text-muted-foreground mt-1">
           Pick the column the model should learn to predict. We'll suggest a{" "}
           <GlossaryTerm term="task_type">task type</GlossaryTerm> for you.

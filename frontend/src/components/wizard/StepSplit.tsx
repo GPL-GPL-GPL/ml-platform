@@ -20,7 +20,7 @@ export default function StepSplit() {
   return (
     <div className="space-y-6">
       <header>
-        <h2 className="text-2xl font-display font-bold tracking-tight">Set up your data split</h2>
+        <h2 className="text-lg font-semibold tracking-tight">Set up your data split</h2>
         <p className="text-sm text-muted-foreground mt-1">
           Decide how much data the model trains on, validates on, and is tested with.
         </p>

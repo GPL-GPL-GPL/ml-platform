@@ -87,14 +87,14 @@ export default function DatasetDetail() {
   }
 
   return (
-    <div className="p-6 max-w-6xl mx-auto space-y-6">
+    <div className="p-5 max-w-6xl mx-auto space-y-4">
       <div>
         <Link to="/datasets" className="text-xs text-muted-foreground hover:text-foreground inline-flex items-center gap-1">
           <ArrowLeft className="h-3 w-3" /> Back to datasets
         </Link>
         <div className="flex items-start justify-between mt-2">
           <div>
-            <h1 className="text-2xl font-display font-bold tracking-tight">{dataset.name}</h1>
+            <h1 className="text-lg font-semibold tracking-tight">{dataset.name}</h1>
             <p className="text-sm text-muted-foreground">
               {profile?.n_rows.toLocaleString() || "?"} rows · {profile?.n_cols || "?"} columns
             </p>
@@ -102,7 +102,7 @@ export default function DatasetDetail() {
           <HoverHelp help="Open the wizard with this dataset pre-selected. You'll choose a target column, features, and model, then launch training.">
             <button
               onClick={() => navigate("/wizard")}
-              className="flex items-center gap-2 bg-primary text-primary-foreground px-4 py-2 rounded-lg text-sm font-medium hover:bg-primary/90 shadow-sm"
+              className="inline-flex items-center gap-1.5 bg-primary text-primary-foreground h-8 px-3 rounded-md text-xs font-medium hover:bg-primary/90"
             >
               <Rocket className="h-4 w-4" />
               Train a model

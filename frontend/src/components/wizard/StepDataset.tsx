@@ -46,7 +46,7 @@ export default function StepDataset() {
   return (
     <div className="space-y-6">
       <header>
-        <h2 className="text-2xl font-display font-bold tracking-tight">Choose a dataset</h2>
+        <h2 className="text-lg font-semibold tracking-tight">Choose a dataset</h2>
         <p className="text-sm text-muted-foreground mt-1">
           Pick the data you want to learn from. The wizard will profile it and walk you through the rest.
         </p>
@@ -65,7 +65,7 @@ export default function StepDataset() {
           </p>
           <Link
             to="/datasets"
-            className="inline-flex items-center gap-2 bg-primary text-primary-foreground px-4 py-2 rounded-lg text-sm font-medium hover:bg-primary/90 shadow-sm"
+            className="inline-flex items-center gap-1.5 bg-primary text-primary-foreground h-8 px-3 rounded-md text-xs font-medium hover:bg-primary/90"
           >
             <Upload className="h-4 w-4" />
             Go to Datasets

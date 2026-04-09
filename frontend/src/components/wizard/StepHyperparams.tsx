@@ -74,7 +74,7 @@ export default function StepHyperparams() {
   return (
     <div className="space-y-6">
       <header>
-        <h2 className="text-2xl font-display font-bold tracking-tight">Tune the model</h2>
+        <h2 className="text-lg font-semibold tracking-tight">Tune the model</h2>
         <p className="text-sm text-muted-foreground mt-1">
           Pick a preset to get started. You can fine-tune individual{" "}
           <GlossaryTerm term="hyperparameters">hyperparameters</GlossaryTerm> below if you'd like.

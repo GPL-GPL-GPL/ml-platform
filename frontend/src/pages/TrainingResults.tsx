@@ -60,7 +60,7 @@ export default function TrainingResults() {
   if (!job) return <div className="p-6 text-sm text-muted-foreground">Loading...</div>;
   if (job.status !== "COMPLETED") {
     return (
-      <div className="p-6 max-w-3xl mx-auto font-body">
+      <div className="p-5 max-w-3xl mx-auto">
         <Link to={`/jobs/${jobId}`} className="text-xs text-muted-foreground inline-flex items-center gap-1">
           <ArrowLeft className="h-3 w-3" /> Back to training run
         </Link>
@@ -95,14 +95,14 @@ export default function TrainingResults() {
     : false;
 
   return (
-    <div className="p-6 max-w-5xl mx-auto space-y-6 font-body">
+    <div className="p-5 max-w-5xl mx-auto space-y-4">
       <div>
         <Link to={`/jobs/${jobId}`} className="text-xs text-muted-foreground hover:text-foreground inline-flex items-center gap-1">
           <ArrowLeft className="h-3 w-3" /> Back to training run
         </Link>
         <div className="flex items-start justify-between mt-2">
           <div>
-            <h1 className="text-2xl font-display font-bold tracking-tight">{job.name}</h1>
+            <h1 className="text-lg font-semibold tracking-tight">{job.name}</h1>
             <p className="text-sm text-muted-foreground">
               {job.model_type} · {job.task_type}
             </p>
