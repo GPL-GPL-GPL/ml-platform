@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { jobsApi, datasetsApi, modelsApi } from "@/api/client";
 import { useNavigate } from "react-router-dom";
 import StatusBadge from "@/components/StatusBadge";
+import HoverHelp from "@/components/HoverHelp";
 import { formatDate, formatDuration } from "@/lib/utils";
 import { Database, Play, BarChart3, Clock, Sparkles } from "lucide-react";
 
@@ -43,13 +44,15 @@ export default function Dashboard() {
           <h1 className="text-2xl font-bold">Dashboard</h1>
           <p className="text-sm text-muted-foreground">ML Training Platform overview</p>
         </div>
-        <button
-          onClick={() => navigate("/wizard")}
-          className="flex items-center gap-2 bg-primary text-primary-foreground px-4 py-2 rounded-md text-sm font-medium hover:bg-primary/90 transition-colors"
-        >
-          <Sparkles className="h-4 w-4" />
-          Train a Model
-        </button>
+        <HoverHelp help="Open the guided 7-step training wizard. Pick a dataset, choose what to predict, select features, and launch a training run.">
+          <button
+            onClick={() => navigate("/wizard")}
+            className="flex items-center gap-2 bg-primary text-primary-foreground px-4 py-2 rounded-md text-sm font-medium hover:bg-primary/90 transition-colors"
+          >
+            <Sparkles className="h-4 w-4" />
+            Train a Model
+          </button>
+        </HoverHelp>
       </div>
 
       {/* Stats */}

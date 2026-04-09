@@ -80,11 +80,15 @@ async def dataset_recommendations(
 async def dataset_feature_recommendations(
     dataset_id: str,
     target: str = Query(..., description="Name of the chosen target column"),
-    k: int = Query(10, ge=1, le=50),
+    k: int = Query(15, ge=1, le=10000, description="How many top features to flag as recommended; ALL columns are still returned ranked"),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Rank candidate features for a chosen target."""
+    """
+    Rank ALL candidate features for a chosen target.
+    `k` only controls how many of the top-ranked features get
+    `selected_by_default = True`. Every column is returned regardless.
+    """
     _, df = await _load_df(dataset_id, db)
     return insights.recommend_features(df, target=target, k=k)
 

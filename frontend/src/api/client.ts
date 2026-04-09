@@ -124,6 +124,8 @@ export const insightsApi = {
   recommendations: (datasetId: string) =>
     api.get(`/datasets/${datasetId}/recommendations`).then((r) => r.data),
   featureRecommendations: (datasetId: string, target: string, k = 15) =>
+    // The backend returns ALL columns ranked; k only flags how many are
+    // pre-selected as recommended. We always want the full list here.
     api.get(`/datasets/${datasetId}/feature-recommendations?target=${encodeURIComponent(target)}&k=${k}`).then((r) => r.data),
   modelRecommendations: (taskType: string, nRows: number, nFeatures: number) =>
     api.get(`/recommendations/models?task_type=${taskType}&n_rows=${nRows}&n_features=${nFeatures}`).then((r) => r.data),

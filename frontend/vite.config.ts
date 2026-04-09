@@ -12,6 +12,12 @@ export default defineConfig({
   server: {
     host: "0.0.0.0",
     port: 5173,
+    // Docker Desktop on Windows doesn't forward inotify through bind mounts,
+    // so HMR silently misses host edits. Polling is slower but reliable.
+    watch: {
+      usePolling: true,
+      interval: 300,
+    },
     proxy: {
       "/api": {
         target: "http://api:8000",

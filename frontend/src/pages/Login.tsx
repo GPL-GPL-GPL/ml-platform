@@ -1,7 +1,12 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
-import { FlaskConical } from "lucide-react";
+import { FlaskConical, Zap } from "lucide-react";
+
+// Dev shortcut: a one-click login that uses the seeded admin account.
+// Only intended for local development — gated by import.meta.env.DEV.
+const DEV_LOGIN_EMAIL = "admin@local.dev";
+const DEV_LOGIN_PASSWORD = "admin1234";
 
 export default function Login() {
   const { login } = useAuth();
@@ -26,8 +31,22 @@ export default function Login() {
     }
   };
 
+  const devLogin = async () => {
+    setError("");
+    setLoading(true);
+    try {
+      await login(DEV_LOGIN_EMAIL, DEV_LOGIN_PASSWORD);
+      navigate("/");
+    } catch (err: unknown) {
+      const msg = (err as { response?: { data?: { detail?: string } } })?.response?.data?.detail;
+      setError(msg || "Dev login failed (is the seed admin user present?)");
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return (
-    <div className="min-h-screen flex items-center justify-center bg-muted/40">
+    <div className="min-h-screen flex items-center justify-center bg-muted/40 relative">
       <div className="bg-card border rounded-lg shadow-sm p-8 w-full max-w-sm">
         <div className="flex items-center gap-2 mb-6">
           <FlaskConical className="h-6 w-6 text-primary" />
@@ -70,6 +89,21 @@ export default function Login() {
           </button>
         </form>
       </div>
+
+      {/* Dev shortcut: one-click login as the seeded admin account.
+          Gated to vite dev builds only — production builds drop this entirely. */}
+      {import.meta.env.DEV && (
+        <button
+          type="button"
+          onClick={devLogin}
+          disabled={loading}
+          title={`One-click login as ${DEV_LOGIN_EMAIL} (dev only)`}
+          className="fixed bottom-6 right-6 z-50 flex items-center gap-3 rounded-full bg-amber-500 px-7 py-5 text-base font-bold text-white shadow-2xl ring-4 ring-amber-500/30 transition-all hover:bg-amber-600 hover:scale-105 disabled:opacity-60 disabled:hover:scale-100"
+        >
+          <Zap className="h-6 w-6" />
+          DEV LOGIN
+        </button>
+      )}
     </div>
   );
 }

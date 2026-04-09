@@ -15,6 +15,7 @@ import StepSplit from "@/components/wizard/StepSplit";
 import StepModel from "@/components/wizard/StepModel";
 import StepHyperparams from "@/components/wizard/StepHyperparams";
 import StepReview from "@/components/wizard/StepReview";
+import HoverHelp from "@/components/HoverHelp";
 import { cn } from "@/lib/utils";
 
 interface StepDef {
@@ -188,15 +189,17 @@ function WizardInner() {
         </AnimatePresence>
 
         <div className="flex items-center justify-between mt-10 pt-6 border-t">
-          <button
-            type="button"
-            onClick={() => setStep((s) => Math.max(0, s - 1))}
-            disabled={step === 0}
-            className="flex items-center gap-2 px-4 py-2 border rounded-md text-sm font-medium hover:bg-muted/50 transition-colors disabled:opacity-40"
-          >
-            <ChevronLeft className="h-4 w-4" />
-            Back
-          </button>
+          <HoverHelp help="Go back to the previous step. Your choices on this step are remembered.">
+            <button
+              type="button"
+              onClick={() => setStep((s) => Math.max(0, s - 1))}
+              disabled={step === 0}
+              className="flex items-center gap-2 px-4 py-2 border rounded-md text-sm font-medium hover:bg-muted/50 transition-colors disabled:opacity-40"
+            >
+              <ChevronLeft className="h-4 w-4" />
+              Back
+            </button>
+          </HoverHelp>
 
           {launchMutation.error && (
             <p className="text-xs text-destructive max-w-md text-center">
@@ -206,25 +209,29 @@ function WizardInner() {
           )}
 
           {isLast ? (
-            <button
-              type="button"
-              onClick={handleLaunch}
-              disabled={launchMutation.isPending || !canAdvance}
-              className="flex items-center gap-2 bg-primary text-primary-foreground px-5 py-2 rounded-md text-sm font-medium hover:bg-primary/90 transition-colors disabled:opacity-60"
-            >
-              <Rocket className="h-4 w-4" />
-              {launchMutation.isPending ? "Launching..." : "Launch training"}
-            </button>
+            <HoverHelp help="Send the configured job to the training queue. The model starts training immediately and you'll watch its progress live on the next screen.">
+              <button
+                type="button"
+                onClick={handleLaunch}
+                disabled={launchMutation.isPending || !canAdvance}
+                className="flex items-center gap-2 bg-primary text-primary-foreground px-5 py-2 rounded-md text-sm font-medium hover:bg-primary/90 transition-colors disabled:opacity-60"
+              >
+                <Rocket className="h-4 w-4" />
+                {launchMutation.isPending ? "Launching..." : "Launch training"}
+              </button>
+            </HoverHelp>
           ) : (
-            <button
-              type="button"
-              onClick={() => setStep((s) => Math.min(STEPS.length - 1, s + 1))}
-              disabled={!canAdvance}
-              className="flex items-center gap-2 bg-primary text-primary-foreground px-4 py-2 rounded-md text-sm font-medium hover:bg-primary/90 transition-colors disabled:opacity-40"
-            >
-              Continue
-              <ChevronRight className="h-4 w-4" />
-            </button>
+            <HoverHelp help="Move to the next step. Disabled until you've made the required selection on this step.">
+              <button
+                type="button"
+                onClick={() => setStep((s) => Math.min(STEPS.length - 1, s + 1))}
+                disabled={!canAdvance}
+                className="flex items-center gap-2 bg-primary text-primary-foreground px-4 py-2 rounded-md text-sm font-medium hover:bg-primary/90 transition-colors disabled:opacity-40"
+              >
+                Continue
+                <ChevronRight className="h-4 w-4" />
+              </button>
+            </HoverHelp>
           )}
         </div>
       </div>

@@ -12,12 +12,34 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import WelcomeTour, { replayTour } from "@/components/WelcomeTour";
+import HoverHelp from "@/components/HoverHelp";
 
 const navItems = [
-  { to: "/", label: "Dashboard", icon: LayoutDashboard, exact: true },
-  { to: "/datasets", label: "Datasets", icon: Database },
-  { to: "/wizard", label: "Train a Model", icon: Sparkles },
-  { to: "/models", label: "Models", icon: BarChart3 },
+  {
+    to: "/",
+    label: "Dashboard",
+    icon: LayoutDashboard,
+    exact: true,
+    help: "Home screen. Shows your active training jobs, recent runs, and a snapshot of how many datasets and models you've created.",
+  },
+  {
+    to: "/datasets",
+    label: "Datasets",
+    icon: Database,
+    help: "Upload and browse your training data. Drop in CSV, Excel, Parquet, or JSON and the platform will auto-profile every column.",
+  },
+  {
+    to: "/wizard",
+    label: "Train a Model",
+    icon: Sparkles,
+    help: "Guided 7-step wizard that walks you through picking data, choosing a target, selecting features, and launching a training run.",
+  },
+  {
+    to: "/models",
+    label: "Models",
+    icon: BarChart3,
+    help: "Every model you've trained, with metrics. Promote a model to Staging or Production from here.",
+  },
 ];
 
 export default function Layout() {
@@ -40,63 +62,77 @@ export default function Layout() {
 
         <nav className="flex-1 py-4 px-2 space-y-1">
           {navItems.map((item) => (
-            <NavLink
-              key={item.to}
-              to={item.to}
-              end={item.exact}
-              className={({ isActive }) =>
-                cn(
-                  "flex items-center gap-3 px-3 py-2 rounded-md text-sm transition-colors",
-                  isActive
-                    ? "bg-primary text-primary-foreground"
-                    : "text-muted-foreground hover:bg-accent hover:text-accent-foreground"
-                )
-              }
-            >
-              <item.icon className="h-4 w-4" />
-              {item.label}
-            </NavLink>
+            <HoverHelp key={item.to} help={item.help} side="right">
+              <NavLink
+                to={item.to}
+                end={item.exact}
+                className={({ isActive }) =>
+                  cn(
+                    "flex items-center gap-3 px-3 py-2 rounded-md text-sm transition-colors w-full",
+                    isActive
+                      ? "bg-primary text-primary-foreground"
+                      : "text-muted-foreground hover:bg-accent hover:text-accent-foreground"
+                  )
+                }
+              >
+                <item.icon className="h-4 w-4" />
+                {item.label}
+              </NavLink>
+            </HoverHelp>
           ))}
 
           {isRole("ADMIN") && (
-            <NavLink
-              to="/admin"
-              className={({ isActive }) =>
-                cn(
-                  "flex items-center gap-3 px-3 py-2 rounded-md text-sm transition-colors",
-                  isActive
-                    ? "bg-primary text-primary-foreground"
-                    : "text-muted-foreground hover:bg-accent hover:text-accent-foreground"
-                )
-              }
+            <HoverHelp
+              help="Admin-only. Manage user accounts, view the audit log, and review system activity."
+              side="right"
             >
-              <Settings className="h-4 w-4" />
-              Admin
-            </NavLink>
+              <NavLink
+                to="/admin"
+                className={({ isActive }) =>
+                  cn(
+                    "flex items-center gap-3 px-3 py-2 rounded-md text-sm transition-colors w-full",
+                    isActive
+                      ? "bg-primary text-primary-foreground"
+                      : "text-muted-foreground hover:bg-accent hover:text-accent-foreground"
+                  )
+                }
+              >
+                <Settings className="h-4 w-4" />
+                Admin
+              </NavLink>
+            </HoverHelp>
           )}
         </nav>
 
         <div className="border-t px-3 py-3 space-y-2">
-          <button
-            onClick={replayTour}
-            className="w-full flex items-center gap-2 text-xs text-muted-foreground hover:text-foreground px-2 py-1.5 rounded-md hover:bg-accent transition-colors"
-            title="Replay welcome tour"
+          <HoverHelp
+            help="Re-runs the first-time welcome tour from the beginning. Useful if you missed it or want a refresher."
+            side="top"
           >
-            <HelpCircle className="h-3.5 w-3.5" />
-            Replay tour
-          </button>
+            <button
+              onClick={replayTour}
+              className="w-full flex items-center gap-2 text-xs text-muted-foreground hover:text-foreground px-2 py-1.5 rounded-md hover:bg-accent transition-colors"
+            >
+              <HelpCircle className="h-3.5 w-3.5" />
+              Replay tour
+            </button>
+          </HoverHelp>
           <div className="flex items-center justify-between">
             <div className="min-w-0">
               <p className="text-sm font-medium truncate">{user?.full_name}</p>
               <p className="text-xs text-muted-foreground truncate">{user?.role}</p>
             </div>
-            <button
-              onClick={handleLogout}
-              className="ml-2 p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent transition-colors"
-              title="Logout"
+            <HoverHelp
+              help="Sign out and return to the login screen."
+              side="left"
             >
-              <LogOut className="h-4 w-4" />
-            </button>
+              <button
+                onClick={handleLogout}
+                className="ml-2 p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent transition-colors"
+              >
+                <LogOut className="h-4 w-4" />
+              </button>
+            </HoverHelp>
           </div>
         </div>
       </aside>

@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { datasetsApi } from "@/api/client";
 import StatusBadge from "@/components/StatusBadge";
+import HoverHelp from "@/components/HoverHelp";
 import { formatBytes, formatDate } from "@/lib/utils";
 import { Upload, Trash2, FileText, ChevronDown, ChevronRight, BarChart3 } from "lucide-react";
 
@@ -95,13 +96,15 @@ export default function Datasets() {
           <h1 className="text-2xl font-bold">Datasets</h1>
           <p className="text-sm text-muted-foreground">Upload and manage training data</p>
         </div>
-        <button
-          onClick={() => fileInputRef.current?.click()}
-          className="flex items-center gap-2 bg-primary text-primary-foreground px-4 py-2 rounded-md text-sm font-medium hover:bg-primary/90 transition-colors"
-        >
-          <Upload className="h-4 w-4" />
-          Upload Dataset
-        </button>
+        <HoverHelp help="Upload a new dataset. Accepts CSV, Excel, Parquet, or JSON. The platform auto-profiles every column once the upload completes.">
+          <button
+            onClick={() => fileInputRef.current?.click()}
+            className="flex items-center gap-2 bg-primary text-primary-foreground px-4 py-2 rounded-md text-sm font-medium hover:bg-primary/90 transition-colors"
+          >
+            <Upload className="h-4 w-4" />
+            Upload Dataset
+          </button>
+        </HoverHelp>
         <input ref={fileInputRef} type="file" className="hidden" accept=".csv,.xlsx,.xls,.parquet,.json" onChange={handleFileSelect} />
       </div>
 
@@ -156,24 +159,27 @@ export default function Datasets() {
                 <div className="flex items-center gap-3 ml-4">
                   <StatusBadge status={ds.status} />
                   {ds.status === "READY" && (
-                    <Link
-                      to={`/datasets/${ds.id}`}
-                      onClick={(e) => e.stopPropagation()}
-                      className="p-1 text-muted-foreground hover:text-foreground transition-colors"
-                      title="Open data profile"
-                    >
-                      <BarChart3 className="h-4 w-4" />
-                    </Link>
+                    <HoverHelp help="Open the full data profile: per-column distributions, null counts, correlations, and a sample preview." side="left">
+                      <Link
+                        to={`/datasets/${ds.id}`}
+                        onClick={(e) => e.stopPropagation()}
+                        className="p-1 text-muted-foreground hover:text-foreground transition-colors"
+                      >
+                        <BarChart3 className="h-4 w-4" />
+                      </Link>
+                    </HoverHelp>
                   )}
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      if (confirm("Delete this dataset?")) deleteMutation.mutate(ds.id);
-                    }}
-                    className="p-1 text-muted-foreground hover:text-destructive transition-colors"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </button>
+                  <HoverHelp help="Delete this dataset permanently. Models already trained from it keep working, but you can't start new runs on it." side="left">
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        if (confirm("Delete this dataset?")) deleteMutation.mutate(ds.id);
+                      }}
+                      className="p-1 text-muted-foreground hover:text-destructive transition-colors"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  </HoverHelp>
                 </div>
               </div>
 
