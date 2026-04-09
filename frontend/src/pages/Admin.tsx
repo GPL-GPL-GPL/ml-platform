@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { adminApi, authApi } from "@/api/client";
+import { adminApi, authApi, suggestionsApi } from "@/api/client";
 import { formatDate } from "@/lib/utils";
 import { UserPlus } from "lucide-react";
 
@@ -21,6 +21,15 @@ interface AuditEntry {
   resource_id: string;
   ip_address: string;
   timestamp: string;
+}
+
+interface SuggestionEntry {
+  id: string;
+  author: string;
+  module: string;
+  body: string;
+  status: string;
+  created_at: string;
 }
 
 const ROLES = ["VIEWER", "ANALYST", "TRAINER", "ADMIN"];
@@ -58,7 +67,7 @@ function UserRow({ user, onUpdate }: { user: User; onUpdate: (id: string, data: 
 
 export default function Admin() {
   const queryClient = useQueryClient();
-  const [activeTab, setActiveTab] = useState<"users" | "audit">("users");
+  const [activeTab, setActiveTab] = useState<"users" | "audit" | "suggestions">("users");
   const [showAddUser, setShowAddUser] = useState(false);
   const [newUser, setNewUser] = useState({ email: "", full_name: "", password: "", role: "ANALYST" });
   const [auditOffset, setAuditOffset] = useState(0);
@@ -72,6 +81,13 @@ export default function Admin() {
     queryKey: ["audit-log", auditOffset],
     queryFn: () => adminApi.auditLog(50, auditOffset),
     enabled: activeTab === "audit",
+  });
+
+  const [suggestionsSearch, setSuggestionsSearch] = useState("");
+  const { data: suggestions = [] } = useQuery<SuggestionEntry[]>({
+    queryKey: ["admin-suggestions"],
+    queryFn: suggestionsApi.list,
+    enabled: activeTab === "suggestions",
   });
 
   const updateMutation = useMutation({
@@ -166,15 +182,20 @@ export default function Admin() {
 
       {/* Tabs */}
       <div className="flex border-b">
-        {(["users", "audit"] as const).map((tab) => (
+        {([["users", "Users"], ["audit", "Audit Log"], ["suggestions", "Suggestions"]] as const).map(([tab, label]) => (
           <button
             key={tab}
             onClick={() => setActiveTab(tab)}
-            className={`px-4 py-2 text-sm font-medium capitalize border-b-2 transition-colors ${
+            className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors ${
               activeTab === tab ? "border-primary text-primary" : "border-transparent text-muted-foreground hover:text-foreground"
             }`}
           >
-            {tab === "users" ? "Users" : "Audit Log"}
+            {label}
+            {tab === "suggestions" && suggestions.length > 0 && (
+              <span className="ml-1.5 text-[10px] bg-primary/10 text-primary px-1.5 py-0.5 rounded-full">
+                {suggestions.length}
+              </span>
+            )}
           </button>
         ))}
       </div>
@@ -252,6 +273,71 @@ export default function Admin() {
               Next
             </button>
           </div>
+        </div>
+      )}
+
+      {activeTab === "suggestions" && (
+        <div className="space-y-3">
+          <input
+            type="text"
+            value={suggestionsSearch}
+            onChange={(e) => setSuggestionsSearch(e.target.value)}
+            placeholder="Search suggestions..."
+            className="w-full border rounded-lg px-3 py-2 text-sm bg-background focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
+          />
+          {(() => {
+            const q = suggestionsSearch.toLowerCase();
+            const filtered = q
+              ? suggestions.filter(
+                  (s) =>
+                    s.author.toLowerCase().includes(q) ||
+                    s.module.toLowerCase().includes(q) ||
+                    s.body.toLowerCase().includes(q)
+                )
+              : suggestions;
+
+            // Group by module
+            const grouped = new Map<string, SuggestionEntry[]>();
+            for (const s of filtered) {
+              const arr = grouped.get(s.module) || [];
+              arr.push(s);
+              grouped.set(s.module, arr);
+            }
+
+            if (filtered.length === 0) {
+              return (
+                <p className="text-sm text-muted-foreground py-8 text-center">
+                  {suggestions.length === 0 ? "No suggestions yet." : "No matches."}
+                </p>
+              );
+            }
+
+            return Array.from(grouped.entries()).map(([mod, items]) => (
+              <div key={mod}>
+                <div className="flex items-center gap-2 mb-2">
+                  <h3 className="text-xs font-medium uppercase tracking-wider text-muted-foreground/60">
+                    {mod}
+                  </h3>
+                  <span className="text-[10px] bg-muted px-1.5 py-0.5 rounded-full text-muted-foreground">
+                    {items.length}
+                  </span>
+                </div>
+                <div className="space-y-2 mb-4">
+                  {items.map((s) => (
+                    <div key={s.id} className="border rounded-lg p-3 hover:bg-muted/20 transition-colors">
+                      <div className="flex items-center justify-between mb-1">
+                        <span className="text-sm font-medium">{s.author}</span>
+                        <span className="text-[10px] text-muted-foreground">
+                          {s.created_at ? formatDate(s.created_at) : ""}
+                        </span>
+                      </div>
+                      <p className="text-sm text-foreground/90 whitespace-pre-wrap">{s.body}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ));
+          })()}
         </div>
       )}
     </div>

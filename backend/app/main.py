@@ -7,7 +7,7 @@ from slowapi.util import get_remote_address
 from slowapi.errors import RateLimitExceeded
 
 from app.config import settings
-from app.api import auth, datasets, jobs, models, admin, insights
+from app.api import auth, datasets, jobs, models, admin, insights, suggestions
 
 
 @asynccontextmanager
@@ -50,6 +50,7 @@ app.include_router(jobs.router, prefix="/api")
 app.include_router(models.router, prefix="/api")
 app.include_router(admin.router, prefix="/api")
 app.include_router(insights.router, prefix="/api")
+app.include_router(suggestions.router, prefix="/api")
 
 
 @app.get("/api/health")

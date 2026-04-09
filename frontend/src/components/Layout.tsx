@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Outlet, NavLink, useNavigate, Link } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import {
@@ -10,11 +11,13 @@ import {
   FlaskConical,
   HelpCircle,
   BookOpen,
+  MessageSquarePlus,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import WelcomeTour, { replayTour } from "@/components/WelcomeTour";
 import HoverHelp from "@/components/HoverHelp";
 import DarkModeToggle from "@/components/DarkModeToggle";
+import SuggestionsPanel from "@/components/SuggestionsPanel";
 
 const navItems = [
   {
@@ -53,6 +56,7 @@ const learnLinks = [
 export default function Layout() {
   const { user, logout, isRole } = useAuth();
   const navigate = useNavigate();
+  const [suggestionsOpen, setSuggestionsOpen] = useState(false);
 
   const handleLogout = () => {
     logout();
@@ -139,6 +143,18 @@ export default function Layout() {
         <div className="border-t px-3 py-3 space-y-1.5">
           <DarkModeToggle className="w-full" />
           <HoverHelp
+            help="Submit a suggestion, bug report, or feature idea."
+            side="top"
+          >
+            <button
+              onClick={() => setSuggestionsOpen(true)}
+              className="w-full flex items-center gap-2 text-xs text-muted-foreground hover:text-foreground px-2 py-1.5 rounded-md hover:bg-accent transition-colors"
+            >
+              <MessageSquarePlus className="h-3.5 w-3.5" />
+              Suggestions
+            </button>
+          </HoverHelp>
+          <HoverHelp
             help="Re-runs the first-time welcome tour from the beginning. Useful if you missed it or want a refresher."
             side="top"
           >
@@ -176,6 +192,7 @@ export default function Layout() {
       </main>
 
       <WelcomeTour />
+      <SuggestionsPanel open={suggestionsOpen} onClose={() => setSuggestionsOpen(false)} />
     </div>
   );
 }

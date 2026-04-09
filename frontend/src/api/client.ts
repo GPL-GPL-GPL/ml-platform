@@ -135,6 +135,13 @@ export const insightsApi = {
     api.get(`/recommendations/training-estimate?model_name=${modelName}&n_rows=${nRows}&n_features=${nFeatures}`).then((r) => r.data),
 };
 
+// --- Suggestions ---
+export const suggestionsApi = {
+  create: (data: { author: string; module: string; body: string }) =>
+    api.post("/suggestions", data).then((r) => r.data),
+  list: () => api.get("/suggestions").then((r) => r.data),
+};
+
 // --- Admin ---
 export const adminApi = {
   listUsers: () => api.get("/admin/users").then((r) => r.data),
