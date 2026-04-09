@@ -9,6 +9,7 @@ import {
   AlertCircle,
   CheckCircle2,
   ArrowLeft,
+  AlertTriangle,
 } from "lucide-react";
 import {
   BarChart,
@@ -24,8 +25,9 @@ import {
 } from "recharts";
 import { jobsApi } from "@/api/client";
 import Badge from "@/components/Badge";
-import InfoTooltip from "@/components/InfoTooltip";
-import ConceptCard from "@/components/ConceptCard";
+import MetricGauge from "@/components/MetricGauge";
+import LearnMore from "@/components/LearnMore";
+import GlossaryTerm from "@/components/GlossaryTerm";
 import { metricInfo } from "@/lib/knowledge";
 import { cn } from "@/lib/utils";
 
@@ -58,7 +60,7 @@ export default function TrainingResults() {
   if (!job) return <div className="p-6 text-sm text-muted-foreground">Loading...</div>;
   if (job.status !== "COMPLETED") {
     return (
-      <div className="p-6 max-w-3xl mx-auto">
+      <div className="p-6 max-w-3xl mx-auto font-body">
         <Link to={`/jobs/${jobId}`} className="text-xs text-muted-foreground inline-flex items-center gap-1">
           <ArrowLeft className="h-3 w-3" /> Back to training run
         </Link>
@@ -81,15 +83,26 @@ export default function TrainingResults() {
   const importance: FeatureImportance[] | undefined = explainability.feature_importance;
   const samples: PredictionSample[] | undefined = explainability.predictions_sample;
 
+  // Detect potential overfitting
+  const trainTest = evalReport.train && evalReport.test;
+  const overfit = trainTest
+    ? Object.keys(test).some((k) => {
+        const trainVal = evalReport.train?.[k];
+        const testVal = test[k] as number;
+        if (typeof trainVal !== "number" || typeof testVal !== "number") return false;
+        return Math.abs(trainVal - testVal) > 0.1;
+      })
+    : false;
+
   return (
-    <div className="p-6 max-w-5xl mx-auto space-y-6">
+    <div className="p-6 max-w-5xl mx-auto space-y-6 font-body">
       <div>
         <Link to={`/jobs/${jobId}`} className="text-xs text-muted-foreground hover:text-foreground inline-flex items-center gap-1">
           <ArrowLeft className="h-3 w-3" /> Back to training run
         </Link>
         <div className="flex items-start justify-between mt-2">
           <div>
-            <h1 className="text-2xl font-bold tracking-tight">{job.name}</h1>
+            <h1 className="text-2xl font-display font-bold tracking-tight">{job.name}</h1>
             <p className="text-sm text-muted-foreground">
               {job.model_type} · {job.task_type}
             </p>
@@ -100,48 +113,55 @@ export default function TrainingResults() {
         </div>
       </div>
 
+      {/* Test set metrics with quality gauges */}
       <div>
-        <div className="flex items-center gap-2 mb-3">
+        <div className="flex items-center gap-2 mb-1">
           <TrendingUp className="h-4 w-4 text-primary" />
           <p className="text-sm font-semibold">Test set metrics</p>
         </div>
+        <p className="text-xs text-muted-foreground mb-3">
+          These scores come from the <GlossaryTerm term="test_set">test set</GlossaryTerm> --
+          data the model never saw during training. This is your honest report card.
+        </p>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          {Object.entries(test).map(([k, v], i) => {
-            const info = metricInfo[k] || metricInfo[k.replace("f1_macro", "f1")];
-            return (
-              <motion.div
-                key={k}
-                initial={{ opacity: 0, y: 6 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: i * 0.04 }}
-                className="border rounded-lg p-4"
-              >
-                <div className="flex items-center gap-1.5">
-                  <p className="text-[10px] text-muted-foreground uppercase tracking-wide">
-                    {info?.label || k.replace(/_/g, " ")}
-                  </p>
-                  {info && <InfoTooltip text={info.explanation} />}
-                </div>
-                <p className="text-2xl font-bold tabular-nums mt-1">
-                  {typeof v === "number" ? v.toFixed(4) : String(v)}
-                </p>
-                {info && (
-                  <p className="text-[10px] text-muted-foreground mt-1 leading-tight">
-                    Good when: {info.goodWhen}
-                  </p>
-                )}
-              </motion.div>
-            );
-          })}
+          {Object.entries(test).map(([k, v]) => (
+            <motion.div
+              key={k}
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+            >
+              <MetricGauge
+                metricKey={k}
+                value={v as number}
+                showInterpretation
+              />
+            </motion.div>
+          ))}
         </div>
       </div>
+
+      {/* Overfitting warning */}
+      {overfit && (
+        <div className="flex items-start gap-3 rounded-lg border border-amber-500/30 bg-amber-500/5 p-4">
+          <AlertTriangle className="h-5 w-5 text-amber-500 shrink-0 mt-0.5" />
+          <div className="space-y-1">
+            <p className="text-sm font-medium">Possible <GlossaryTerm term="overfitting">overfitting</GlossaryTerm> detected</p>
+            <p className="text-xs text-muted-foreground leading-relaxed">
+              There's a noticeable gap between training and test performance. This means the model
+              may have memorized the training data rather than learning general patterns. Consider:
+              reducing model complexity, adding more training data, or increasing regularization.
+            </p>
+          </div>
+        </div>
+      )}
 
       {/* Train vs val vs test comparison */}
       {(evalReport.val || evalReport.train) && (
         <div className="border rounded-xl p-5">
-          <p className="text-sm font-semibold mb-3">Train vs validation vs test</p>
+          <p className="text-sm font-semibold mb-1">Train vs validation vs test</p>
           <p className="text-xs text-muted-foreground mb-3">
-            A big drop from validation to test usually means the model overfit. Numbers should be close.
+            A big drop from training to test usually means <GlossaryTerm term="overfitting" />.
+            Numbers should be close across all three splits.
           </p>
           <table className="text-xs w-full">
             <thead className="text-muted-foreground">
@@ -150,25 +170,43 @@ export default function TrainingResults() {
                 {evalReport.train && <th className="text-right py-1">Train</th>}
                 {evalReport.val && <th className="text-right py-1">Validation</th>}
                 <th className="text-right py-1">Test</th>
+                {evalReport.train && <th className="text-right py-1">Gap</th>}
               </tr>
             </thead>
             <tbody>
-              {Object.keys(test).map((k) => (
-                <tr key={k} className="border-t">
-                  <td className="py-1.5 capitalize">{k.replace(/_/g, " ")}</td>
-                  {evalReport.train && (
-                    <td className="text-right tabular-nums font-mono">
-                      {evalReport.train[k]?.toFixed(4) ?? "—"}
+              {Object.keys(test).map((k) => {
+                const trainVal = evalReport.train?.[k];
+                const testVal = test[k] as number;
+                const gap = typeof trainVal === "number" && typeof testVal === "number"
+                  ? trainVal - testVal
+                  : null;
+                return (
+                  <tr key={k} className="border-t">
+                    <td className="py-1.5 capitalize">{k.replace(/_/g, " ")}</td>
+                    {evalReport.train && (
+                      <td className="text-right tabular-nums font-mono">
+                        {evalReport.train[k]?.toFixed(4) ?? "--"}
+                      </td>
+                    )}
+                    {evalReport.val && (
+                      <td className="text-right tabular-nums font-mono">
+                        {evalReport.val[k]?.toFixed(4) ?? "--"}
+                      </td>
+                    )}
+                    <td className="text-right tabular-nums font-mono font-medium">
+                      {testVal?.toFixed(4) ?? "--"}
                     </td>
-                  )}
-                  {evalReport.val && (
-                    <td className="text-right tabular-nums font-mono">
-                      {evalReport.val[k]?.toFixed(4) ?? "—"}
-                    </td>
-                  )}
-                  <td className="text-right tabular-nums font-mono">{(test[k] as number)?.toFixed(4) ?? "—"}</td>
-                </tr>
-              ))}
+                    {evalReport.train && (
+                      <td className={cn(
+                        "text-right tabular-nums font-mono text-xs",
+                        gap !== null && Math.abs(gap) > 0.1 ? "text-amber-600 font-medium" : "text-muted-foreground"
+                      )}>
+                        {gap !== null ? (gap > 0 ? `+${gap.toFixed(4)}` : gap.toFixed(4)) : "--"}
+                      </td>
+                    )}
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
@@ -180,17 +218,24 @@ export default function TrainingResults() {
           <div className="flex items-center justify-between mb-3">
             <div className="flex items-center gap-2">
               <Grid3x3 className="h-4 w-4 text-primary" />
-              <p className="text-sm font-semibold">Confusion matrix</p>
+              <p className="text-sm font-semibold">
+                <GlossaryTerm term="confusion_matrix">Confusion matrix</GlossaryTerm>
+              </p>
             </div>
           </div>
-          <ConceptCard conceptId="confusion_matrix" />
+          <LearnMore conceptId="confusion_matrix" variant="compact" />
           <div className="mt-4 inline-block">
             <ConfusionMatrixView matrix={cm} />
           </div>
 
           {perClass && (
             <div className="mt-4">
-              <p className="text-xs font-medium mb-2">Per-class breakdown</p>
+              <p className="text-xs font-medium mb-1">Per-class breakdown</p>
+              <p className="text-[10px] text-muted-foreground mb-2">
+                <GlossaryTerm term="precision" /> = how accurate the positive predictions are.{" "}
+                <GlossaryTerm term="recall" /> = how many positives we caught.{" "}
+                <GlossaryTerm term="f1">F1</GlossaryTerm> = balance of both.
+              </p>
               <table className="text-xs w-full">
                 <thead className="text-muted-foreground">
                   <tr>
@@ -205,9 +250,9 @@ export default function TrainingResults() {
                   {Object.entries(perClass).map(([cls, m]) => (
                     <tr key={cls} className="border-t">
                       <td className="py-1.5 font-mono">{cls}</td>
-                      <td className="text-right tabular-nums">{m.precision.toFixed(3)}</td>
-                      <td className="text-right tabular-nums">{m.recall.toFixed(3)}</td>
-                      <td className="text-right tabular-nums">{m.f1.toFixed(3)}</td>
+                      <td className="text-right tabular-nums font-mono">{m.precision.toFixed(3)}</td>
+                      <td className="text-right tabular-nums font-mono">{m.recall.toFixed(3)}</td>
+                      <td className="text-right tabular-nums font-mono">{m.f1.toFixed(3)}</td>
                       <td className="text-right tabular-nums text-muted-foreground">{m.support}</td>
                     </tr>
                   ))}
@@ -221,13 +266,13 @@ export default function TrainingResults() {
       {/* Residuals (regression) */}
       {samples && samples.length > 0 && (
         <div className="border rounded-xl p-5">
-          <div className="flex items-center gap-2 mb-3">
+          <div className="flex items-center gap-2 mb-1">
             <BarChart3 className="h-4 w-4 text-primary" />
             <p className="text-sm font-semibold">Predicted vs actual</p>
           </div>
           <p className="text-xs text-muted-foreground mb-3">
-            A perfect model would have all dots along the diagonal line. Vertical distance from the line is
-            the residual — how wrong the prediction was.
+            A perfect model would have all dots along the diagonal line. Points far from the line
+            are cases where the model struggled. Hover a dot to see the actual prediction error.
           </p>
           <div className="h-64">
             <ResponsiveContainer width="100%" height="100%">
@@ -266,21 +311,28 @@ export default function TrainingResults() {
       {/* Feature importance */}
       {importance && importance.length > 0 && (
         <div className="border rounded-xl p-5">
-          <div className="flex items-center gap-2 mb-3">
+          <div className="flex items-center gap-2 mb-1">
             <Award className="h-4 w-4 text-primary" />
-            <p className="text-sm font-semibold">Feature importance</p>
+            <p className="text-sm font-semibold">
+              <GlossaryTerm term="feature_importance">Feature importance</GlossaryTerm>
+            </p>
           </div>
-          <ConceptCard conceptId="feature_importance" />
-          <div className="mt-4" style={{ height: 24 * importance.length + 30 }}>
+          <LearnMore conceptId="feature_importance" variant="compact" />
+          <div className="mt-4" style={{ height: 24 * Math.min(importance.length, 20) + 30 }}>
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={importance.slice(0, 20)} layout="vertical" margin={{ left: 100 }}>
                 <XAxis type="number" tick={{ fontSize: 10 }} />
-                <YAxis type="category" dataKey="feature" tick={{ fontSize: 10 }} width={120} />
+                <YAxis type="category" dataKey="feature" tick={{ fontSize: 10, fontFamily: "'JetBrains Mono'" }} width={120} />
                 <RTooltip contentStyle={{ fontSize: 11 }} />
                 <Bar dataKey="importance" fill="hsl(var(--primary))" />
               </BarChart>
             </ResponsiveContainer>
           </div>
+          {/* Sanity check tip */}
+          <p className="text-[10px] text-muted-foreground mt-3 italic">
+            Sanity check: does the most important feature make sense for your domain? If an ID
+            column or timestamp dominates, you may have <GlossaryTerm term="data_leakage">data leakage</GlossaryTerm>.
+          </p>
         </div>
       )}
 
@@ -303,7 +355,7 @@ function ConfusionMatrixView({ matrix }: { matrix: ConfusionMatrix }) {
         <tr>
           <th className="px-2 py-1" />
           <th className="px-2 py-1 font-normal text-muted-foreground" colSpan={matrix.labels.length}>
-            Predicted →
+            Predicted
           </th>
         </tr>
         <tr>
@@ -319,6 +371,9 @@ function ConfusionMatrixView({ matrix }: { matrix: ConfusionMatrix }) {
         {matrix.matrix.map((row, i) => (
           <tr key={i}>
             <th className="px-2 py-1 font-mono font-normal text-right text-muted-foreground">
+              {i === 0 && (
+                <span className="text-[9px] text-muted-foreground/50 block -mb-1">Actual</span>
+              )}
               {matrix.labels[i]}
             </th>
             {row.map((v, j) => {
@@ -336,6 +391,7 @@ function ConfusionMatrixView({ matrix }: { matrix: ConfusionMatrix }) {
                       ? `hsla(160, 80%, 50%, ${intensity * 0.5})`
                       : `hsla(0, 80%, 60%, ${intensity * 0.3})`,
                   }}
+                  title={`Actual: ${matrix.labels[i]}, Predicted: ${matrix.labels[j]} -- ${v} ${isDiagonal ? "correct" : "incorrect"}`}
                 >
                   {v}
                 </td>
@@ -344,6 +400,11 @@ function ConfusionMatrixView({ matrix }: { matrix: ConfusionMatrix }) {
           </tr>
         ))}
       </tbody>
+      <tr>
+        <td colSpan={matrix.labels.length + 1} className="pt-2 text-[10px] text-muted-foreground">
+          Green diagonal = correct predictions. Red off-diagonal = errors. Darker = more instances.
+        </td>
+      </tr>
     </table>
   );
 }

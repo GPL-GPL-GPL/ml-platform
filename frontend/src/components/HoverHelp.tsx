@@ -72,7 +72,8 @@ export default function HoverHelp({
 
   // Strip the native browser title attribute from the wrapped child if present,
   // so we don't get a duplicate tooltip on top of ours.
-  const childWithoutTitle = children.props && "title" in children.props
+  const childProps = children.props as Record<string, unknown> | null;
+  const childWithoutTitle = childProps && "title" in childProps
     ? cloneElement(children, { title: undefined } as Record<string, unknown>)
     : children;
 

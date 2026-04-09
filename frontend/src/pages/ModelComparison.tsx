@@ -63,10 +63,20 @@ export default function ModelComparison() {
   });
 
   return (
-    <div className="p-6 space-y-6">
+    <div className="p-6 space-y-6 font-body">
       <div>
-        <h1 className="text-2xl font-bold">Model Comparison</h1>
-        <p className="text-sm text-muted-foreground">Comparing {runs.length} runs</p>
+        <h1 className="text-2xl font-display font-bold tracking-tight">Model Comparison</h1>
+        <p className="text-sm text-muted-foreground">
+          Comparing {runs.length} runs side by side. Green = best value for each metric.
+        </p>
+      </div>
+
+      {/* Educational context */}
+      <div className="text-xs text-muted-foreground border-l-2 border-primary/30 pl-3 leading-relaxed">
+        <span className="font-medium text-foreground">How to read this:</span> Look at the metrics
+        table first. Green values indicate the best model for each metric. Then check the
+        Parameters table -- highlighted rows show where the models differ. Differences in
+        hyperparameters explain differences in performance.
       </div>
 
       {/* Metrics table */}

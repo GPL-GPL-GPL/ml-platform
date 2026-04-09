@@ -5,7 +5,7 @@ import { datasetsApi } from "@/api/client";
 import StatusBadge from "@/components/StatusBadge";
 import HoverHelp from "@/components/HoverHelp";
 import { formatBytes, formatDate } from "@/lib/utils";
-import { Upload, Trash2, FileText, ChevronDown, ChevronRight, BarChart3 } from "lucide-react";
+import { Upload, Trash2, FileText, ChevronDown, ChevronRight, BarChart3, Lightbulb } from "lucide-react";
 
 interface Dataset {
   id: string;
@@ -90,10 +90,10 @@ export default function Datasets() {
   };
 
   return (
-    <div className="p-6 space-y-6">
+    <div className="p-6 space-y-6 font-body">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold">Datasets</h1>
+          <h1 className="text-2xl font-display font-bold tracking-tight">Datasets</h1>
           <p className="text-sm text-muted-foreground">Upload and manage training data</p>
         </div>
         <HoverHelp help="Upload a new dataset. Accepts CSV, Excel, Parquet, or JSON. The platform auto-profiles every column once the upload completes.">
@@ -107,6 +107,22 @@ export default function Datasets() {
         </HoverHelp>
         <input ref={fileInputRef} type="file" className="hidden" accept=".csv,.xlsx,.xls,.parquet,.json" onChange={handleFileSelect} />
       </div>
+
+      {/* Educational context for first-time users */}
+      {datasets.length === 0 && !isLoading && (
+        <div className="border rounded-lg p-4 bg-amber-500/5 border-amber-500/20 flex items-start gap-3">
+          <Lightbulb className="h-4 w-4 text-amber-500 shrink-0 mt-0.5" />
+          <div className="text-xs leading-relaxed text-muted-foreground">
+            <p className="font-medium text-foreground mb-1">What makes a good dataset?</p>
+            <ul className="space-y-1">
+              <li>Rows represent individual observations (customers, transactions, sensor readings).</li>
+              <li>Columns represent features (attributes) you want the model to learn from.</li>
+              <li>One column should be the "target" -- the thing you want to predict.</li>
+              <li>Fewer missing values = better model performance. The platform will flag quality issues automatically.</li>
+            </ul>
+          </div>
+        </div>
+      )}
 
       {/* Drop zone */}
       <div
@@ -122,7 +138,11 @@ export default function Datasets() {
             </div>
           </div>
         ) : (
-          <p>Drag and drop CSV, Excel, Parquet, or JSON files here</p>
+          <div>
+            <Upload className="h-8 w-8 mx-auto mb-2 text-muted-foreground/50" />
+            <p className="font-medium text-foreground mb-1">Drag and drop files here</p>
+            <p className="text-xs">Supports CSV, Excel (.xlsx/.xls), Parquet, and JSON</p>
+          </div>
         )}
       </div>
 
@@ -152,7 +172,7 @@ export default function Datasets() {
                     <p className="text-sm font-medium truncate">{ds.name}</p>
                     <p className="text-xs text-muted-foreground">
                       {formatBytes(ds.size_bytes)} &middot; {formatDate(ds.created_at)}
-                      {ds.schema_info && ` &middot; ${ds.schema_info.shape[0].toLocaleString()} rows`}
+                      {ds.schema_info && ` \u00b7 ${ds.schema_info.shape[0].toLocaleString()} rows`}
                     </p>
                   </div>
                 </div>

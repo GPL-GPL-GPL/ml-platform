@@ -4,8 +4,8 @@ import { useEffect } from "react";
 import { Sliders, Clock, Zap, Crown } from "lucide-react";
 import { insightsApi } from "@/api/client";
 import { useWizard } from "./WizardContext";
-import ConceptCard from "@/components/ConceptCard";
-import InfoTooltip from "@/components/InfoTooltip";
+import LearnMore from "@/components/LearnMore";
+import GlossaryTerm from "@/components/GlossaryTerm";
 
 const PRESET_INFO: Record<
   "quick" | "balanced" | "best",
@@ -74,13 +74,14 @@ export default function StepHyperparams() {
   return (
     <div className="space-y-6">
       <header>
-        <h2 className="text-2xl font-semibold tracking-tight">Tune the model</h2>
+        <h2 className="text-2xl font-display font-bold tracking-tight">Tune the model</h2>
         <p className="text-sm text-muted-foreground mt-1">
-          Pick a preset to get started. You can fine-tune individual values below if you'd like.
+          Pick a preset to get started. You can fine-tune individual{" "}
+          <GlossaryTerm term="hyperparameters">hyperparameters</GlossaryTerm> below if you'd like.
         </p>
       </header>
 
-      <ConceptCard conceptId="hyperparameters" />
+      <LearnMore conceptId="hyperparameters" />
 
       {/* Presets */}
       {presets && (
@@ -135,8 +136,7 @@ export default function StepHyperparams() {
           {Object.entries(state.hyperparams).map(([key, val]) => (
             <div key={key} className="flex items-center gap-3">
               <label className="text-xs font-mono text-muted-foreground w-44 shrink-0 flex items-center gap-1">
-                {key}
-                <InfoTooltip termId={key} />
+                <GlossaryTerm term={key}>{key}</GlossaryTerm>
               </label>
               <input
                 type={typeof val === "number" ? "number" : "text"}

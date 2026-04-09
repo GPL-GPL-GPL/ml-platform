@@ -1,11 +1,12 @@
 import { useEffect, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { motion } from "framer-motion";
-import { Sparkles, Target, CheckCircle2 } from "lucide-react";
+import { Sparkles, Target, CheckCircle2, AlertTriangle } from "lucide-react";
 import { insightsApi } from "@/api/client";
 import { useWizard } from "./WizardContext";
 import { taskTypeInfo } from "@/lib/knowledge";
-import ConceptCard from "@/components/ConceptCard";
+import LearnMore from "@/components/LearnMore";
+import GlossaryTerm from "@/components/GlossaryTerm";
 import Badge from "@/components/Badge";
 
 interface Suggestion {
@@ -29,7 +30,6 @@ export default function StepTaskTarget() {
   const suggestions: Suggestion[] = useMemo(() => data?.suggestions || [], [data]);
   const top = suggestions[0];
 
-  // Auto-pick the highest-scoring suggestion the first time the user lands on this step.
   useEffect(() => {
     if (top && !state.targetColumn && !state.taskAutoDetected) {
       patch({
@@ -43,20 +43,23 @@ export default function StepTaskTarget() {
   return (
     <div className="space-y-6">
       <header>
-        <h2 className="text-2xl font-semibold tracking-tight">What are you trying to predict?</h2>
+        <h2 className="text-2xl font-display font-bold tracking-tight">What are you trying to predict?</h2>
         <p className="text-sm text-muted-foreground mt-1">
-          Pick the column the model should learn to predict. We'll suggest a task type for you.
+          Pick the column the model should learn to predict. We'll suggest a{" "}
+          <GlossaryTerm term="task_type">task type</GlossaryTerm> for you.
         </p>
       </header>
 
-      <ConceptCard conceptId="target_column" />
-      <ConceptCard conceptId="task_type" />
+      <LearnMore conceptId="target_column" />
 
       {isLoading ? (
         <div className="text-sm text-muted-foreground">Analyzing your columns...</div>
       ) : suggestions.length === 0 ? (
-        <div className="border border-dashed rounded-lg p-6 text-sm text-muted-foreground">
-          No good target candidates found. You may want to use clustering instead, or upload a different dataset.
+        <div className="border border-dashed rounded-lg p-6 text-sm text-muted-foreground space-y-2">
+          <p className="font-medium text-foreground">No good target candidates found</p>
+          <p>This usually means the dataset doesn't have a clear column to predict.
+          You may want to use <GlossaryTerm term="kmeans">clustering</GlossaryTerm> instead
+          (which finds groups without a target), or upload a different dataset.</p>
         </div>
       ) : (
         <div>
@@ -107,7 +110,7 @@ export default function StepTaskTarget() {
                     </div>
                     <p className="text-xs text-muted-foreground mt-1">{s.reason}</p>
                   </div>
-                  <div className="text-xs text-muted-foreground tabular-nums shrink-0">
+                  <div className="text-xs text-muted-foreground tabular-nums shrink-0 font-mono">
                     score {s.score}
                   </div>
                 </motion.button>
@@ -145,14 +148,36 @@ export default function StepTaskTarget() {
               );
             })}
           </div>
-          <div className="text-xs text-muted-foreground border-l-2 border-primary/30 pl-3">
-            {taskTypeInfo[state.taskType].description}
+          <div className="text-xs text-muted-foreground border-l-2 border-primary/30 pl-3 space-y-1.5">
+            <p>{taskTypeInfo[state.taskType].description}</p>
+            <p>
+              <span className="font-medium text-foreground">Best metric:</span>{" "}
+              {taskTypeInfo[state.taskType].bestMetric}
+            </p>
+            <p>
+              <span className="font-medium text-foreground">What to watch:</span>{" "}
+              {taskTypeInfo[state.taskType].whatToWatch}
+            </p>
           </div>
           <div className="text-xs text-muted-foreground">
             <span className="font-medium text-foreground">Examples: </span>
             {taskTypeInfo[state.taskType].examples.join(" · ")}
           </div>
         </motion.div>
+      )}
+
+      {/* Data leakage warning */}
+      {state.targetColumn && (
+        <div className="flex items-start gap-2 rounded-md bg-amber-500/5 border border-amber-500/15 p-3 text-xs">
+          <AlertTriangle className="h-3.5 w-3.5 text-amber-500 shrink-0 mt-0.5" />
+          <p className="text-muted-foreground leading-relaxed">
+            <span className="font-medium text-foreground">Watch out for{" "}
+            <GlossaryTerm term="data_leakage">data leakage</GlossaryTerm>:</span>{" "}
+            Make sure none of your feature columns contain information that would only be available
+            <em> after</em> the target event. For example, using "cancellation_date" to predict churn
+            is cheating -- the model won't have that information at prediction time.
+          </p>
+        </div>
       )}
     </div>
   );

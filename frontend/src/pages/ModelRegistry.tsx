@@ -4,8 +4,11 @@ import { modelsApi } from "@/api/client";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import StatusBadge from "@/components/StatusBadge";
+import HoverHelp from "@/components/HoverHelp";
+import MetricGauge from "@/components/MetricGauge";
+import GlossaryTerm from "@/components/GlossaryTerm";
 import { formatDate } from "@/lib/utils";
-import { GitCompare, TrendingUp } from "lucide-react";
+import { GitCompare, TrendingUp, Lightbulb } from "lucide-react";
 
 interface Model {
   id: string;
@@ -20,6 +23,13 @@ interface Model {
 }
 
 const STAGE_ORDER = ["PRODUCTION", "STAGING", "NONE", "ARCHIVED"];
+
+const STAGE_HELP: Record<string, string> = {
+  NONE: "Default stage. The model exists but hasn't been reviewed or promoted yet.",
+  STAGING: "Under evaluation. Use this stage when you're testing a model before rolling it out.",
+  PRODUCTION: "Live / approved. This model has been validated and is considered ready for real-world use.",
+  ARCHIVED: "Retired. Kept for reference but no longer actively used.",
+};
 
 export default function ModelRegistry() {
   const navigate = useNavigate();
@@ -65,37 +75,56 @@ export default function ModelRegistry() {
   };
 
   return (
-    <div className="p-6 space-y-6">
+    <div className="p-6 space-y-6 font-body">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold">Model Registry</h1>
+          <h1 className="text-2xl font-display font-bold tracking-tight">Model Registry</h1>
           <p className="text-sm text-muted-foreground">Manage and promote trained models</p>
         </div>
         <div className="flex items-center gap-2">
           {selectedIds.length >= 2 && (
-            <button
-              onClick={handleCompare}
-              className="flex items-center gap-2 border px-3 py-1.5 rounded-md text-sm font-medium hover:bg-muted/50 transition-colors"
-            >
-              <GitCompare className="h-4 w-4" />
-              Compare ({selectedIds.length})
-            </button>
+            <HoverHelp help="Compare the selected models side-by-side. See which metrics improved and which hyperparameters changed.">
+              <button
+                onClick={handleCompare}
+                className="flex items-center gap-2 border px-3 py-1.5 rounded-md text-sm font-medium hover:bg-muted/50 transition-colors"
+              >
+                <GitCompare className="h-4 w-4" />
+                Compare ({selectedIds.length})
+              </button>
+            </HoverHelp>
           )}
         </div>
       </div>
 
+      {/* Educational context */}
+      {models.length > 0 && models.length <= 3 && (
+        <div className="flex items-start gap-3 border rounded-lg p-4 bg-amber-500/5 border-amber-500/20">
+          <Lightbulb className="h-4 w-4 text-amber-500 shrink-0 mt-0.5" />
+          <div className="text-xs text-muted-foreground leading-relaxed">
+            <p className="font-medium text-foreground mb-1">How model stages work</p>
+            <p>
+              Models start at <strong>None</strong> (just trained). Promote to <strong>Staging</strong> when
+              you want to test further. Move to <strong>Production</strong> when validated and ready for use.
+              <strong> Archive</strong> retired models. Select 2+ models and click Compare to see
+              which performs better before promoting.
+            </p>
+          </div>
+        </div>
+      )}
+
       {/* Filters */}
       <div className="flex gap-2">
         {["ALL", "PRODUCTION", "STAGING", "NONE", "ARCHIVED"].map((s) => (
-          <button
-            key={s}
-            onClick={() => setStageFilter(s)}
-            className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors ${
-              stageFilter === s ? "bg-primary text-primary-foreground" : "border hover:bg-muted/50"
-            }`}
-          >
-            {s}
-          </button>
+          <HoverHelp key={s} help={s === "ALL" ? "Show models in all stages." : STAGE_HELP[s]}>
+            <button
+              onClick={() => setStageFilter(s)}
+              className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors ${
+                stageFilter === s ? "bg-primary text-primary-foreground" : "border hover:bg-muted/50"
+              }`}
+            >
+              {s}
+            </button>
+          </HoverHelp>
         ))}
       </div>
 
@@ -120,7 +149,7 @@ export default function ModelRegistry() {
                   <TrendingUp className="h-4 w-4 text-muted-foreground flex-shrink-0" />
                   <div className="min-w-0">
                     <p className="text-sm font-medium truncate">{model.name} v{model.version}</p>
-                    <p className="text-xs text-muted-foreground">
+                    <p className="text-xs text-muted-foreground font-mono">
                       {primaryMetric(model.metrics)} &middot; {formatDate(model.created_at)}
                     </p>
                   </div>
@@ -130,16 +159,18 @@ export default function ModelRegistry() {
                   <StatusBadge status={model.stage} />
 
                   {isRole("ADMIN") && (
-                    <select
-                      value={model.stage}
-                      onChange={(e) => promoteMutation.mutate({ id: model.id, stage: e.target.value })}
-                      className="text-xs border rounded px-2 py-1 bg-background"
-                    >
-                      <option value="NONE">None</option>
-                      <option value="STAGING">Staging</option>
-                      <option value="PRODUCTION">Production</option>
-                      <option value="ARCHIVED">Archived</option>
-                    </select>
+                    <HoverHelp help="Change this model's lifecycle stage. Production models are visible to downstream consumers." side="left">
+                      <select
+                        value={model.stage}
+                        onChange={(e) => promoteMutation.mutate({ id: model.id, stage: e.target.value })}
+                        className="text-xs border rounded px-2 py-1 bg-background"
+                      >
+                        <option value="NONE">None</option>
+                        <option value="STAGING">Staging</option>
+                        <option value="PRODUCTION">Production</option>
+                        <option value="ARCHIVED">Archived</option>
+                      </select>
+                    </HoverHelp>
                   )}
 
                   <button
@@ -151,13 +182,11 @@ export default function ModelRegistry() {
                 </div>
               </div>
 
-              {/* Metric chips */}
+              {/* Metric chips with color coding */}
               {Object.entries(model.metrics).length > 0 && (
                 <div className="flex gap-2 mt-2 ml-11 flex-wrap">
                   {Object.entries(model.metrics).map(([k, v]) => (
-                    <span key={k} className="text-xs bg-muted px-2 py-0.5 rounded font-mono">
-                      {k}: {v.toFixed(4)}
-                    </span>
+                    <MetricGauge key={k} metricKey={k} value={v} compact />
                   ))}
                 </div>
               )}

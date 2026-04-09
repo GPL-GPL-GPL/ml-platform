@@ -9,10 +9,12 @@ import {
   LogOut,
   FlaskConical,
   HelpCircle,
+  BookOpen,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import WelcomeTour, { replayTour } from "@/components/WelcomeTour";
 import HoverHelp from "@/components/HoverHelp";
+import DarkModeToggle from "@/components/DarkModeToggle";
 
 const navItems = [
   {
@@ -42,6 +44,12 @@ const navItems = [
   },
 ];
 
+const learnLinks = [
+  { label: "What is ML?", conceptId: "task_type" },
+  { label: "Avoiding overfitting", conceptId: "overfitting" },
+  { label: "Data leakage", conceptId: "data_leakage" },
+];
+
 export default function Layout() {
   const { user, logout, isRole } = useAuth();
   const navigate = useNavigate();
@@ -52,15 +60,15 @@ export default function Layout() {
   };
 
   return (
-    <div className="flex h-screen bg-background">
+    <div className="flex h-screen bg-background font-body">
       {/* Sidebar */}
       <aside className="w-60 flex flex-col border-r bg-card">
         <div className="flex items-center gap-2 px-4 py-5 border-b">
           <FlaskConical className="h-6 w-6 text-primary" />
-          <span className="font-semibold text-sm">ML Platform</span>
+          <span className="font-display font-bold text-sm tracking-tight">ML Platform</span>
         </div>
 
-        <nav className="flex-1 py-4 px-2 space-y-1">
+        <nav className="flex-1 py-4 px-2 space-y-1 overflow-y-auto">
           {navItems.map((item) => (
             <HoverHelp key={item.to} help={item.help} side="right">
               <NavLink
@@ -102,9 +110,31 @@ export default function Layout() {
               </NavLink>
             </HoverHelp>
           )}
+
+          {/* Learn section */}
+          <div className="pt-4 mt-4 border-t">
+            <p className="px-3 mb-2 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground/60">
+              Learn
+            </p>
+            {learnLinks.map((link) => (
+              <HoverHelp key={link.conceptId} help={`Quick explainer: ${link.label}`} side="right">
+                <button
+                  onClick={() => {
+                    // Navigate to wizard with concept focus (or could be a modal)
+                    navigate("/wizard");
+                  }}
+                  className="flex items-center gap-3 px-3 py-1.5 rounded-md text-xs text-muted-foreground hover:bg-accent hover:text-accent-foreground transition-colors w-full"
+                >
+                  <BookOpen className="h-3.5 w-3.5" />
+                  {link.label}
+                </button>
+              </HoverHelp>
+            ))}
+          </div>
         </nav>
 
-        <div className="border-t px-3 py-3 space-y-2">
+        <div className="border-t px-3 py-3 space-y-1.5">
+          <DarkModeToggle className="w-full" />
           <HoverHelp
             help="Re-runs the first-time welcome tour from the beginning. Useful if you missed it or want a refresher."
             side="top"
@@ -117,7 +147,7 @@ export default function Layout() {
               Replay tour
             </button>
           </HoverHelp>
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between pt-1">
             <div className="min-w-0">
               <p className="text-sm font-medium truncate">{user?.full_name}</p>
               <p className="text-xs text-muted-foreground truncate">{user?.role}</p>

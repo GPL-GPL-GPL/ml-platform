@@ -55,7 +55,7 @@ export default function StepReview() {
   return (
     <div className="space-y-6">
       <header>
-        <h2 className="text-2xl font-semibold tracking-tight">Review and launch</h2>
+        <h2 className="text-2xl font-display font-bold tracking-tight">Review and launch</h2>
         <p className="text-sm text-muted-foreground mt-1">
           Double-check the configuration. You can go back to any step to make changes.
         </p>

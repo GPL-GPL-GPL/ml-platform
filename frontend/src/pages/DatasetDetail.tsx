@@ -20,7 +20,9 @@ import {
 } from "recharts";
 import { datasetsApi, insightsApi } from "@/api/client";
 import Badge from "@/components/Badge";
-import ConceptCard from "@/components/ConceptCard";
+import LearnMore from "@/components/LearnMore";
+import GlossaryTerm from "@/components/GlossaryTerm";
+import HoverHelp from "@/components/HoverHelp";
 import { cn } from "@/lib/utils";
 
 interface ColumnProfile {
@@ -92,18 +94,20 @@ export default function DatasetDetail() {
         </Link>
         <div className="flex items-start justify-between mt-2">
           <div>
-            <h1 className="text-2xl font-bold tracking-tight">{dataset.name}</h1>
+            <h1 className="text-2xl font-display font-bold tracking-tight">{dataset.name}</h1>
             <p className="text-sm text-muted-foreground">
               {profile?.n_rows.toLocaleString() || "?"} rows · {profile?.n_cols || "?"} columns
             </p>
           </div>
-          <button
-            onClick={() => navigate("/wizard")}
-            className="flex items-center gap-2 bg-primary text-primary-foreground px-4 py-2 rounded-md text-sm font-medium hover:bg-primary/90"
-          >
-            <Rocket className="h-4 w-4" />
-            Train a model
-          </button>
+          <HoverHelp help="Open the wizard with this dataset pre-selected. You'll choose a target column, features, and model, then launch training.">
+            <button
+              onClick={() => navigate("/wizard")}
+              className="flex items-center gap-2 bg-primary text-primary-foreground px-4 py-2 rounded-md text-sm font-medium hover:bg-primary/90"
+            >
+              <Rocket className="h-4 w-4" />
+              Train a model
+            </button>
+          </HoverHelp>
         </div>
       </div>
 
@@ -134,7 +138,7 @@ export default function DatasetDetail() {
       {/* Overview tab */}
       {tab === "overview" && profile && (
         <div className="space-y-5">
-          <ConceptCard conceptId="dataset_quality" defaultOpen />
+          <LearnMore conceptId="dataset_quality" defaultOpen />
           <div className="border rounded-lg p-5">
             <div className="flex items-center justify-between mb-4">
               <p className="text-sm font-semibold">Quality score</p>
@@ -287,7 +291,14 @@ export default function DatasetDetail() {
 
       {/* Correlations tab */}
       {tab === "correlations" && (
-        <div>
+        <div className="space-y-4">
+          <div className="text-xs text-muted-foreground border-l-2 border-primary/30 pl-3 leading-relaxed">
+            <span className="font-medium text-foreground">What am I looking at?</span> Each cell
+            shows the <GlossaryTerm term="r2">correlation</GlossaryTerm> between two columns.
+            Values near +1 (blue) move together; near -1 (red) move opposite; near 0 means
+            no linear relationship. Highly correlated features are redundant -- you typically
+            only need one of them.
+          </div>
           {correlations && correlations.columns.length > 1 ? (
             <CorrelationMatrix matrix={correlations.matrix} columns={correlations.columns} />
           ) : (

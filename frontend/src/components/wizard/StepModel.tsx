@@ -4,7 +4,8 @@ import { motion } from "framer-motion";
 import { Cpu, Gauge, Eye, Zap, Award } from "lucide-react";
 import { insightsApi } from "@/api/client";
 import { useWizard } from "./WizardContext";
-import ConceptCard from "@/components/ConceptCard";
+import LearnMore from "@/components/LearnMore";
+import GlossaryTerm from "@/components/GlossaryTerm";
 import Badge from "@/components/Badge";
 
 interface ModelCard {
@@ -44,13 +45,15 @@ export default function StepModel() {
   return (
     <div className="space-y-6">
       <header>
-        <h2 className="text-2xl font-semibold tracking-tight">Choose a model</h2>
+        <h2 className="text-2xl font-display font-bold tracking-tight">Choose a model</h2>
         <p className="text-sm text-muted-foreground mt-1">
-          Different models trade off speed, accuracy, and interpretability. Start with the recommendation.
+          Different models trade off speed, <GlossaryTerm term="accuracy">accuracy</GlossaryTerm>,
+          and interpretability. Start with the recommendation.
         </p>
       </header>
 
-      <ConceptCard conceptId="overfitting" />
+      <LearnMore conceptId="model_selection" />
+      <LearnMore conceptId="overfitting" variant="compact" />
 
       {isLoading ? (
         <div className="text-sm text-muted-foreground">Loading model options...</div>

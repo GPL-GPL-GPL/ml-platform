@@ -4,9 +4,10 @@ import { motion } from "framer-motion";
 import { Sparkles, AlertTriangle, Check, Search, ChevronDown, ChevronRight } from "lucide-react";
 import { insightsApi } from "@/api/client";
 import { useWizard } from "./WizardContext";
-import ConceptCard from "@/components/ConceptCard";
+import LearnMore from "@/components/LearnMore";
 import Badge from "@/components/Badge";
 import HoverHelp from "@/components/HoverHelp";
+import GlossaryTerm from "@/components/GlossaryTerm";
 
 interface FeatureRanking {
   column: string;
@@ -132,14 +133,15 @@ export default function StepFeatures() {
   return (
     <div className="space-y-6">
       <header>
-        <h2 className="text-2xl font-semibold tracking-tight">Pick your features</h2>
+        <h2 className="text-2xl font-display font-bold tracking-tight">Pick your features</h2>
         <p className="text-sm text-muted-foreground mt-1">
-          Features are the inputs the model gets to look at. We've ranked every column by how predictive
-          it looks; recommended ones are pre-selected, but you can include any column you want.
+          <GlossaryTerm term="feature_importance">Features</GlossaryTerm> are the inputs the model
+          gets to look at. We've ranked every column by how predictive it looks; recommended ones
+          are pre-selected, but you can include any column you want.
         </p>
       </header>
 
-      <ConceptCard conceptId="feature_columns" />
+      <LearnMore conceptId="feature_columns" />
 
       {isLoading ? (
         <div className="text-sm text-muted-foreground">Scoring features against your target...</div>

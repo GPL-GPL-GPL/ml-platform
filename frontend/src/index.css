@@ -4,48 +4,66 @@
 
 @layer base {
   :root {
-    --background: 0 0% 100%;
-    --foreground: 222.2 84% 4.9%;
+    --background: 0 0% 98%;
+    --foreground: 240 10% 6%;
     --card: 0 0% 100%;
-    --card-foreground: 222.2 84% 4.9%;
+    --card-foreground: 240 10% 6%;
     --popover: 0 0% 100%;
-    --popover-foreground: 222.2 84% 4.9%;
-    --primary: 221.2 83.2% 53.3%;
-    --primary-foreground: 210 40% 98%;
-    --secondary: 210 40% 96.1%;
-    --secondary-foreground: 222.2 47.4% 11.2%;
-    --muted: 210 40% 96.1%;
-    --muted-foreground: 215.4 16.3% 46.9%;
-    --accent: 210 40% 96.1%;
-    --accent-foreground: 222.2 47.4% 11.2%;
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 210 40% 98%;
-    --border: 214.3 31.8% 91.4%;
-    --input: 214.3 31.8% 91.4%;
-    --ring: 221.2 83.2% 53.3%;
+    --popover-foreground: 240 10% 6%;
+    --primary: 162 80% 35%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 210 30% 95%;
+    --secondary-foreground: 240 10% 15%;
+    --muted: 210 25% 95%;
+    --muted-foreground: 215 16% 47%;
+    --accent: 210 30% 95%;
+    --accent-foreground: 240 10% 15%;
+    --destructive: 0 84% 60%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 214 20% 90%;
+    --input: 214 20% 90%;
+    --ring: 162 80% 35%;
     --radius: 0.5rem;
+
+    /* Educational accent — amber/gold for "learn more" elements */
+    --learn: 38 92% 50%;
+    --learn-foreground: 38 92% 15%;
+    --learn-muted: 38 80% 95%;
+
+    /* Metric quality — green/amber/red for "is this good?" */
+    --good: 152 70% 40%;
+    --warn: 38 92% 50%;
+    --poor: 0 72% 51%;
   }
 
   .dark {
-    --background: 222.2 84% 4.9%;
-    --foreground: 210 40% 98%;
-    --card: 222.2 84% 4.9%;
-    --card-foreground: 210 40% 98%;
-    --popover: 222.2 84% 4.9%;
-    --popover-foreground: 210 40% 98%;
-    --primary: 217.2 91.2% 59.8%;
-    --primary-foreground: 222.2 47.4% 11.2%;
-    --secondary: 217.2 32.6% 17.5%;
-    --secondary-foreground: 210 40% 98%;
-    --muted: 217.2 32.6% 17.5%;
-    --muted-foreground: 215 20.2% 65.1%;
-    --accent: 217.2 32.6% 17.5%;
-    --accent-foreground: 210 40% 98%;
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 210 40% 98%;
-    --border: 217.2 32.6% 17.5%;
-    --input: 217.2 32.6% 17.5%;
-    --ring: 224.3 76.3% 48%;
+    --background: 240 10% 4%;
+    --foreground: 0 0% 95%;
+    --card: 240 8% 7%;
+    --card-foreground: 0 0% 95%;
+    --popover: 240 8% 7%;
+    --popover-foreground: 0 0% 95%;
+    --primary: 162 80% 45%;
+    --primary-foreground: 240 10% 4%;
+    --secondary: 240 6% 12%;
+    --secondary-foreground: 0 0% 95%;
+    --muted: 240 6% 12%;
+    --muted-foreground: 215 15% 55%;
+    --accent: 240 6% 12%;
+    --accent-foreground: 0 0% 95%;
+    --destructive: 0 62% 30%;
+    --destructive-foreground: 0 0% 95%;
+    --border: 240 6% 14%;
+    --input: 240 6% 14%;
+    --ring: 162 80% 45%;
+
+    --learn: 38 85% 55%;
+    --learn-foreground: 38 85% 90%;
+    --learn-muted: 38 40% 12%;
+
+    --good: 152 65% 45%;
+    --warn: 38 85% 55%;
+    --poor: 0 65% 45%;
   }
 }
 
@@ -53,13 +71,89 @@
   * {
     @apply border-border;
   }
+  html {
+    font-family: 'Onest', system-ui, -apple-system, sans-serif;
+  }
   body {
     @apply bg-background text-foreground;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
 }
 
+/* ── Typography utilities ─────────────────────────────────────────────────── */
+.font-display {
+  font-family: 'Syne', system-ui, sans-serif;
+  letter-spacing: -0.02em;
+}
+
+/* ── Glossary term underline ──────────────────────────────────────────────── */
+.glossary-term {
+  text-decoration: underline;
+  text-decoration-style: dotted;
+  text-decoration-color: hsl(var(--muted-foreground) / 0.4);
+  text-underline-offset: 3px;
+  cursor: help;
+  transition: text-decoration-color 0.15s;
+}
+.glossary-term:hover {
+  text-decoration-color: hsl(var(--primary));
+}
+
+/* ── Learn card accent bar ────────────────────────────────────────────────── */
+.learn-card {
+  border-left: 3px solid hsl(var(--learn));
+}
+
+/* ── Metric gauge colors ──────────────────────────────────────────────────── */
+.metric-good { color: hsl(var(--good)); }
+.metric-warn { color: hsl(var(--warn)); }
+.metric-poor { color: hsl(var(--poor)); }
+.metric-good-bg { background-color: hsl(var(--good) / 0.1); }
+.metric-warn-bg { background-color: hsl(var(--warn) / 0.1); }
+.metric-poor-bg { background-color: hsl(var(--poor) / 0.1); }
+
+/* ── Subtle noise texture (like contract tool) ────────────────────────────── */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 9999;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)' opacity='0.018'/%3E%3C/svg%3E");
+  background-attachment: fixed;
+}
+
+/* ── Tabular numbers everywhere for data ──────────────────────────────────── */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── Smooth scrollbar ─────────────────────────────────────────────────────── */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: hsl(var(--muted-foreground) / 0.2);
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: hsl(var(--muted-foreground) / 0.35);
+}
+
+/* ── Terminal log (training run) ──────────────────────────────────────────── */
 .terminal-log {
-  font-family: "Courier New", Courier, monospace;
+  font-family: 'JetBrains Mono', 'Courier New', monospace;
   font-size: 0.8rem;
   line-height: 1.4;
+}
+
+/* ── Selection highlight ──────────────────────────────────────────────────── */
+::selection {
+  background: hsl(var(--primary) / 0.2);
 }

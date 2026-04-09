@@ -25,6 +25,9 @@ import {
 import { jobsApi } from "@/api/client";
 import StatusBadge from "@/components/StatusBadge";
 import Badge from "@/components/Badge";
+import MetricGauge from "@/components/MetricGauge";
+import HoverHelp from "@/components/HoverHelp";
+import GlossaryTerm from "@/components/GlossaryTerm";
 import { formatDuration } from "@/lib/utils";
 import { cn } from "@/lib/utils";
 
@@ -171,21 +174,23 @@ export default function TrainingRun() {
     <div className="p-6 max-w-5xl mx-auto space-y-6">
       <div className="flex items-start justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">{job.name}</h1>
+          <h1 className="text-2xl font-display font-bold tracking-tight">{job.name}</h1>
           <p className="text-sm text-muted-foreground">
             {job.model_type} · {job.task_type} · {job.started_at ? formatDuration(job.started_at) : "queued"}
           </p>
         </div>
         <div className="flex items-center gap-3">
           {isRunning && (
-            <button
-              onClick={() => cancelMutation.mutate()}
-              disabled={cancelMutation.isPending}
-              className="flex items-center gap-2 border border-destructive text-destructive px-3 py-1.5 rounded-md text-sm hover:bg-destructive/10"
-            >
-              <StopCircle className="h-4 w-4" />
-              Cancel
-            </button>
+            <HoverHelp help="Stop this training run. The job will be marked as cancelled and any partial results will be discarded.">
+              <button
+                onClick={() => cancelMutation.mutate()}
+                disabled={cancelMutation.isPending}
+                className="flex items-center gap-2 border border-destructive text-destructive px-3 py-1.5 rounded-md text-sm hover:bg-destructive/10"
+              >
+                <StopCircle className="h-4 w-4" />
+                Cancel
+              </button>
+            </HoverHelp>
           )}
           <StatusBadge status={status || job.status} />
         </div>
@@ -302,14 +307,7 @@ export default function TrainingRun() {
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             {Object.entries(job.evaluation_report.test).map(([k, v]) => (
-              <div key={k} className="rounded-md bg-card p-3 border">
-                <p className="text-[10px] text-muted-foreground uppercase tracking-wide">
-                  {k.replace(/_/g, " ")}
-                </p>
-                <p className="text-xl font-bold tabular-nums mt-1">
-                  {typeof v === "number" ? v.toFixed(4) : String(v)}
-                </p>
-              </div>
+              <MetricGauge key={k} metricKey={k} value={v as number} />
             ))}
           </div>
         </motion.div>

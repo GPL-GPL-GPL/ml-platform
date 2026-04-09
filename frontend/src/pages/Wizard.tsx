@@ -169,9 +169,9 @@ function WizardInner() {
         <div className="mb-2 text-xs text-muted-foreground">
           Step {step + 1} of {STEPS.length}
         </div>
-        <h1 className="text-3xl font-bold tracking-tight mb-1">Train a new model</h1>
+        <h1 className="text-3xl font-display font-bold tracking-tight mb-1">Train a new model</h1>
         <p className="text-sm text-muted-foreground mb-6">
-          We'll walk you through it. Hover any underlined term for a quick definition.
+          We'll walk you through it. Hover any <span className="glossary-term cursor-default">dotted-underlined term</span> for a quick definition.
         </p>
 
         <Stepper />

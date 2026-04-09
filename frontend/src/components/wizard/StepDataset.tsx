@@ -4,8 +4,9 @@ import { Database, FileSpreadsheet, Upload } from "lucide-react";
 import { Link } from "react-router-dom";
 import { datasetsApi, insightsApi } from "@/api/client";
 import { useWizard } from "./WizardContext";
-import ConceptCard from "@/components/ConceptCard";
+import LearnMore from "@/components/LearnMore";
 import Badge from "@/components/Badge";
+import GlossaryTerm from "@/components/GlossaryTerm";
 import { formatBytes, formatDate } from "@/lib/utils";
 
 interface Dataset {
@@ -45,13 +46,13 @@ export default function StepDataset() {
   return (
     <div className="space-y-6">
       <header>
-        <h2 className="text-2xl font-semibold tracking-tight">Choose a dataset</h2>
+        <h2 className="text-2xl font-display font-bold tracking-tight">Choose a dataset</h2>
         <p className="text-sm text-muted-foreground mt-1">
           Pick the data you want to learn from. The wizard will profile it and walk you through the rest.
         </p>
       </header>
 
-      <ConceptCard conceptId="dataset_quality" />
+      <LearnMore conceptId="dataset_quality" />
 
       {isLoading ? (
         <div className="text-sm text-muted-foreground">Loading datasets...</div>
@@ -160,15 +161,26 @@ export default function StepDataset() {
               ))}
             </ul>
           )}
-          <div className="mt-3">
+          <div className="mt-3 pt-3 border-t flex items-center justify-between">
             <Link
               to={`/datasets/${state.datasetId}`}
               className="text-xs text-primary hover:underline"
             >
-              View full data profile →
+              View full data profile
             </Link>
+            <p className="text-[10px] text-muted-foreground">
+              Tip: a quality grade of B or above is usually fine for a first model.
+            </p>
           </div>
         </motion.div>
+      )}
+
+      {/* Contextual tip */}
+      {ready.length > 0 && !state.datasetId && (
+        <p className="text-xs text-muted-foreground italic text-center">
+          Not sure which dataset to pick? Start with one that has the fewest missing values
+          and a clear <GlossaryTerm term="target_column">target column</GlossaryTerm> you want to predict.
+        </p>
       )}
     </div>
   );
@@ -178,7 +190,7 @@ function Stat({ label, value }: { label: string; value: string }) {
   return (
     <div>
       <p className="text-xs text-muted-foreground">{label}</p>
-      <p className="text-lg font-semibold tabular-nums">{value}</p>
+      <p className="text-lg font-semibold tabular-nums font-mono">{value}</p>
     </div>
   );
 }

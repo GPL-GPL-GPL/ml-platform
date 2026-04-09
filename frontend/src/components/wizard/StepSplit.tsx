@@ -1,8 +1,8 @@
 import { motion } from "framer-motion";
 import { GraduationCap, ClipboardList, Lock } from "lucide-react";
 import { useWizard } from "./WizardContext";
-import ConceptCard from "@/components/ConceptCard";
-import InfoTooltip from "@/components/InfoTooltip";
+import LearnMore from "@/components/LearnMore";
+import GlossaryTerm from "@/components/GlossaryTerm";
 
 export default function StepSplit() {
   const { state, patch } = useWizard();
@@ -20,13 +20,13 @@ export default function StepSplit() {
   return (
     <div className="space-y-6">
       <header>
-        <h2 className="text-2xl font-semibold tracking-tight">Set up your data split</h2>
+        <h2 className="text-2xl font-display font-bold tracking-tight">Set up your data split</h2>
         <p className="text-sm text-muted-foreground mt-1">
           Decide how much data the model trains on, validates on, and is tested with.
         </p>
       </header>
 
-      <ConceptCard conceptId="train_val_test" defaultOpen />
+      <LearnMore conceptId="train_val_test" defaultOpen />
 
       {/* School analogy — makes the train/val/test distinction click for non-ML folks. */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm">
@@ -131,7 +131,7 @@ export default function StepSplit() {
       <div className="border rounded-lg p-4 space-y-3">
         <div>
           <p className="text-sm font-medium flex items-center gap-2">
-            How should we handle missing values? <InfoTooltip termId="imputation" />
+            How should we handle <GlossaryTerm term="imputation">missing values</GlossaryTerm>?
           </p>
           <p className="text-xs text-muted-foreground mt-0.5">
             Most models can't deal with empty cells, so we fill them in before training.
