@@ -5,7 +5,7 @@ from datetime import datetime, timezone
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import StreamingResponse
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select
+from sqlalchemy import select, func
 
 from app.database import get_db
 from app.models.db import Job, Dataset, DatasetStatus, JobStatus, AuditLog, AuditAction, User
@@ -116,12 +116,18 @@ async def cancel_job(
     if job.status not in (JobStatus.QUEUED, JobStatus.RUNNING, JobStatus.PREPROCESSING):
         raise HTTPException(status_code=400, detail=f"Cannot cancel job in state {job.status}")
 
-    import redis as redis_lib
-    from app.config import settings
-    r = redis_lib.from_url(settings.redis_url)
-    r.set(f"job:{job_id}:cancel", "1", ex=3600)
+    if job.status == JobStatus.QUEUED:
+        # No worker is running this job yet — skip CANCELLING and finalize immediately.
+        job.status = JobStatus.CANCELLED
+        job.completed_at = func.now()
+    else:
+        # Worker is active — set Redis flag so it checks and stops.
+        import redis as redis_lib
+        from app.config import settings
+        r = redis_lib.from_url(settings.redis_url)
+        r.set(f"job:{job_id}:cancel", "1", ex=3600)
+        job.status = JobStatus.CANCELLING
 
-    job.status = JobStatus.CANCELLING
     log = AuditLog(
         user_id=current_user.id,
         user_email=current_user.email,
@@ -131,7 +137,7 @@ async def cancel_job(
         ip_address=request.client.host if request.client else None,
     )
     db.add(log)
-    return {"message": "Cancellation requested"}
+    return {"message": "Job cancelled" if job.status == JobStatus.CANCELLED else "Cancellation requested"}
 
 
 @router.get("/{job_id}/stream")
