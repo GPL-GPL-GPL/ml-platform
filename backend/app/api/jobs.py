@@ -16,10 +16,25 @@ router = APIRouter(prefix="/jobs", tags=["jobs"])
 
 # Map task_type -> model_type -> estimated queue
 QUEUE_MAP = {
-    "classification": {"LogisticRegression": "default", "RandomForestClassifier": "default",
-                       "GradientBoostingClassifier": "low_priority", "NeuralNetwork": "low_priority"},
-    "regression": {"LinearRegression": "default", "RandomForestRegressor": "default",
-                   "GradientBoostingRegressor": "low_priority"},
+    "classification": {
+        "LogisticRegression": "default",
+        "RandomForestClassifier": "default",
+        "GradientBoostingClassifier": "low_priority",
+        "HistGradientBoostingClassifier": "default",
+        "XGBClassifier": "default",
+        "LGBMClassifier": "default",
+        "CatBoostClassifier": "low_priority",
+        "NeuralNetwork": "low_priority",
+    },
+    "regression": {
+        "LinearRegression": "default",
+        "RandomForestRegressor": "default",
+        "GradientBoostingRegressor": "low_priority",
+        "HistGradientBoostingRegressor": "default",
+        "XGBRegressor": "default",
+        "LGBMRegressor": "default",
+        "CatBoostRegressor": "low_priority",
+    },
     "clustering": {"KMeans": "default", "DBSCAN": "default"},
 }
 

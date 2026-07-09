@@ -1,12 +1,16 @@
 import { motion } from "framer-motion";
-import { GraduationCap, ClipboardList, Lock } from "lucide-react";
+import { GraduationCap, ClipboardList, Lock, Clock, Scale, Target } from "lucide-react";
 import { useWizard } from "./WizardContext";
 import LearnMore from "@/components/LearnMore";
 import GlossaryTerm from "@/components/GlossaryTerm";
 
+const DATETIME_DTYPE_RE = /datetime|timestamp|^date$/i;
+
 export default function StepSplit() {
   const { state, patch } = useWizard();
   const trainSize = Math.max(0, 1 - state.testSize - state.valSize);
+  const datetimeColumns = state.datasetColumns.filter((c) => DATETIME_DTYPE_RE.test(c.dtype));
+  const usingTimeSplit = !!state.timeSplitColumn;
 
   // Round to keep the visual stable.
   const trainPct = Math.round(trainSize * 100);
@@ -163,6 +167,172 @@ export default function StepSplit() {
             );
           })}
         </div>
+      </div>
+
+      {/* Class imbalance (classification only) */}
+      {state.taskType === "classification" && (
+        <div className="border rounded-lg p-4 space-y-3">
+          <div className="flex items-start gap-2">
+            <Scale className="h-4 w-4 text-muted-foreground mt-0.5" />
+            <div className="flex-1">
+              <p className="text-sm font-medium">Handle class imbalance</p>
+              <p className="text-xs text-muted-foreground mt-0.5">
+                When one class is rare (e.g. churn is 5% of customers), models drift toward the
+                majority. These levers are combinable \u2014 you can use both.
+              </p>
+            </div>
+          </div>
+
+          <div>
+            <p className="text-xs font-medium mb-1.5">Weighting strategy</p>
+            <div className="grid grid-cols-2 gap-2">
+              {(["none", "balanced"] as const).map((s) => {
+                const selected = state.classWeightStrategy === s;
+                return (
+                  <button
+                    key={s}
+                    type="button"
+                    onClick={() => patch({ classWeightStrategy: s })}
+                    className={`text-left rounded-lg border p-3 transition-all ${
+                      selected
+                        ? "border-primary bg-primary/5"
+                        : "hover:border-primary/40 hover:bg-muted/30"
+                    }`}
+                  >
+                    <p className="text-sm font-medium">
+                      {s === "none" ? "No weighting" : "Balanced weights"}
+                    </p>
+                    <p className="text-xs text-muted-foreground mt-0.5">
+                      {s === "none"
+                        ? "Train as-is. Default."
+                        : "Weight each class inversely to its frequency (class_weight / scale_pos_weight / auto_class_weights)."}
+                    </p>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <label className="flex items-start gap-2 cursor-pointer border rounded-lg p-3 hover:bg-muted/30">
+            <input
+              type="checkbox"
+              checked={state.smote}
+              onChange={(e) => patch({ smote: e.target.checked })}
+              className="mt-0.5 accent-primary"
+            />
+            <div>
+              <p className="text-sm font-medium">Oversample minority class (SMOTE)</p>
+              <p className="text-xs text-muted-foreground mt-0.5">
+                Synthesize new minority-class rows by interpolating between existing ones.
+                Applied to the training split only, after preprocessing.
+              </p>
+            </div>
+          </label>
+        </div>
+      )}
+
+      {/* Threshold tuning (binary classification only) */}
+      {state.taskType === "classification" && state.targetUniqueCount === 2 && (
+        <div className="border rounded-lg p-4 space-y-3">
+          <div className="flex items-start gap-2">
+            <Target className="h-4 w-4 text-muted-foreground mt-0.5" />
+            <div className="flex-1">
+              <p className="text-sm font-medium">Tune the decision threshold</p>
+              <p className="text-xs text-muted-foreground mt-0.5">
+                The default cutoff (0.5) is rarely optimal for imbalanced targets. Pick an
+                objective to tune on the validation split; test metrics at the tuned threshold
+                are reported alongside the default.
+              </p>
+            </div>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            {([
+              { v: "none", label: "None", desc: "Keep the default threshold of 0.5." },
+              { v: "max_f1", label: "Max F1", desc: "Best balance of precision & recall on validation." },
+              { v: "max_lift_top_decile", label: "Top-10% lift", desc: "Cutoff that surfaces the top-10% riskiest rows \u2014 retention spend prioritization." },
+            ] as const).map((opt) => {
+              const selected = state.thresholdTuning === opt.v;
+              return (
+                <button
+                  key={opt.v}
+                  type="button"
+                  onClick={() => patch({ thresholdTuning: opt.v })}
+                  className={`text-left rounded-lg border p-3 transition-all ${
+                    selected
+                      ? "border-primary bg-primary/5"
+                      : "hover:border-primary/40 hover:bg-muted/30"
+                  }`}
+                >
+                  <p className="text-sm font-medium">{opt.label}</p>
+                  <p className="text-xs text-muted-foreground mt-0.5">{opt.desc}</p>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* Probability calibration (classification only) */}
+      {state.taskType === "classification" && (
+        <div className="border rounded-lg p-4 space-y-2">
+          <label className="flex items-start gap-2 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={state.calibrate}
+              onChange={(e) => patch({ calibrate: e.target.checked })}
+              className="mt-0.5 accent-primary"
+            />
+            <div>
+              <p className="text-sm font-medium">Calibrate output probabilities</p>
+              <p className="text-xs text-muted-foreground mt-0.5">
+                Wrap the fitted model with isotonic calibration using the validation split. This
+                doesn't change the model's ranking \u2014 only rescales the probability values so
+                they're usable as "probability of churn in 30 days" for prioritizing retention spend.
+              </p>
+            </div>
+          </label>
+        </div>
+      )}
+
+      {/* Time-based split */}
+      <div className="border rounded-lg p-4 space-y-3">
+        <div className="flex items-start gap-2">
+          <Clock className="h-4 w-4 text-muted-foreground mt-0.5" />
+          <div className="flex-1">
+            <p className="text-sm font-medium">Use a time-based split?</p>
+            <p className="text-xs text-muted-foreground mt-0.5">
+              For time-ordered problems like churn, a random split leaks future into past. Pick a
+              datetime column and we'll split chronologically: train on the earliest rows,
+              validate on the middle, test on the latest.
+            </p>
+          </div>
+        </div>
+        {datetimeColumns.length === 0 ? (
+          <p className="text-xs text-muted-foreground italic border-t pt-3">
+            No datetime columns detected in this dataset. A random split will be used.
+          </p>
+        ) : (
+          <>
+            <select
+              value={state.timeSplitColumn ?? ""}
+              onChange={(e) => patch({ timeSplitColumn: e.target.value || null })}
+              className="w-full border rounded-md px-3 py-2 text-sm bg-background"
+            >
+              <option value="">None (random split)</option>
+              {datetimeColumns.map((c) => (
+                <option key={c.name} value={c.name}>
+                  {c.name} <span>({c.dtype})</span>
+                </option>
+              ))}
+            </select>
+            {usingTimeSplit && (
+              <p className="text-[11px] text-amber-700 dark:text-amber-400 bg-amber-500/10 border border-amber-500/20 rounded px-2 py-1.5">
+                Chronological mode: the train/val/test sizes above will be applied as
+                past-to-future slices. The datetime column is dropped from the feature set.
+              </p>
+            )}
+          </>
+        )}
       </div>
     </div>
   );

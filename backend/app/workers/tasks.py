@@ -17,18 +17,23 @@ from celery import shared_task
 from sklearn.ensemble import (
     GradientBoostingClassifier,
     GradientBoostingRegressor,
+    HistGradientBoostingClassifier,
+    HistGradientBoostingRegressor,
     RandomForestClassifier,
     RandomForestRegressor,
 )
 from sklearn.cluster import KMeans, DBSCAN
 from sklearn.linear_model import LinearRegression, LogisticRegression
 from sklearn.metrics import (
-    accuracy_score, classification_report, confusion_matrix,
-    f1_score, mean_absolute_error, mean_squared_error, r2_score,
-    roc_auc_score, silhouette_score,
+    accuracy_score, average_precision_score, classification_report, confusion_matrix,
+    f1_score, mean_absolute_error, mean_squared_error, precision_score, r2_score,
+    recall_score, roc_auc_score, silhouette_score,
 )
 from sklearn.model_selection import train_test_split
 from sklearn.preprocessing import LabelEncoder, StandardScaler, MinMaxScaler
+from xgboost import XGBClassifier, XGBRegressor
+from lightgbm import LGBMClassifier, LGBMRegressor
+from catboost import CatBoostClassifier, CatBoostRegressor
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
@@ -43,12 +48,30 @@ MODEL_REGISTRY = {
     "LogisticRegression": LogisticRegression,
     "RandomForestClassifier": RandomForestClassifier,
     "GradientBoostingClassifier": GradientBoostingClassifier,
+    "HistGradientBoostingClassifier": HistGradientBoostingClassifier,
+    "XGBClassifier": XGBClassifier,
+    "LGBMClassifier": LGBMClassifier,
+    "CatBoostClassifier": CatBoostClassifier,
     "LinearRegression": LinearRegression,
     "RandomForestRegressor": RandomForestRegressor,
     "GradientBoostingRegressor": GradientBoostingRegressor,
+    "HistGradientBoostingRegressor": HistGradientBoostingRegressor,
+    "XGBRegressor": XGBRegressor,
+    "LGBMRegressor": LGBMRegressor,
+    "CatBoostRegressor": CatBoostRegressor,
     "KMeans": KMeans,
     "DBSCAN": DBSCAN,
 }
+
+TREE_MODEL_CLASSES = (
+    RandomForestClassifier, RandomForestRegressor,
+    GradientBoostingClassifier, GradientBoostingRegressor,
+    HistGradientBoostingClassifier, HistGradientBoostingRegressor,
+    XGBClassifier, XGBRegressor,
+    LGBMClassifier, LGBMRegressor,
+    CatBoostClassifier, CatBoostRegressor,
+)
+LINEAR_MODEL_CLASSES = (LogisticRegression, LinearRegression)
 
 
 def get_redis() -> redis.Redis:
@@ -232,6 +255,22 @@ def run_training_pipeline(self, job_id: str):
                 target = job.target_column
                 features = job.feature_columns or [c for c in df.columns if c != target]
 
+                # Time-based split setup: pre-sort the frame chronologically so downstream
+                # index-based slicing produces clean past->future boundaries. The time column
+                # itself is dropped from the feature list because it's a timestamp, not a
+                # predictor (and LabelEncoder would turn it into a leaking ordinal id).
+                time_col = cfg.get("time_split_column")
+                time_boundaries = None
+                if time_col and time_col in df.columns:
+                    parsed = pd.to_datetime(df[time_col], errors="coerce")
+                    df = df.assign(**{time_col: parsed}).dropna(subset=[time_col])
+                    df = df.sort_values(time_col).reset_index(drop=True)
+                    features = [f for f in features if f != time_col]
+                    log_msg(r, job_id, f"Sorting chronologically by '{time_col}' for time-based split")
+                elif time_col:
+                    log_msg(r, job_id, f"time_split_column '{time_col}' not found; falling back to random split", "WARNING")
+                    time_col = None
+
                 log_msg(r, job_id, "Preprocessing data...")
                 df = _preprocess(df, features, target, cfg, job.task_type)
 
@@ -247,16 +286,44 @@ def run_training_pipeline(self, job_id: str):
                 if job.task_type != "clustering" and y is not None:
                     test_size = cfg.get("test_size", 0.2)
                     val_size = cfg.get("val_size", 0.1)
-                    stratify = y if job.task_type == "classification" and len(np.unique(y)) < 50 else None
-                    X_train, X_test, y_train, y_test = train_test_split(
-                        X, y, test_size=test_size + val_size, random_state=42, stratify=stratify
-                    )
-                    stratify_val = y_train if job.task_type == "classification" and len(np.unique(y_train)) < 50 else None
-                    X_train, X_val, y_train, y_val = train_test_split(
-                        X_train, y_train, test_size=val_size / (1 - test_size), random_state=42,
-                        stratify=stratify_val,
-                    )
-                    log_msg(r, job_id, f"Split: train={len(X_train)}, val={len(X_val)}, test={len(X_test)}")
+                    if time_col:
+                        n = len(X)
+                        n_test = max(1, int(n * test_size))
+                        n_val = max(1, int(n * val_size)) if val_size > 0 else 0
+                        n_train = n - n_test - n_val
+                        if n_train < 1:
+                            raise ValueError(
+                                f"Time-based split left no training rows (n={n}, test={n_test}, val={n_val})"
+                            )
+                        X_train, y_train = X[:n_train], y[:n_train]
+                        X_val, y_val = X[n_train:n_train + n_val], y[n_train:n_train + n_val]
+                        X_test, y_test = X[n_train + n_val:], y[n_train + n_val:]
+                        ts = df[time_col].reset_index(drop=True)
+                        train_max = ts.iloc[n_train - 1] if n_train > 0 else None
+                        val_max = ts.iloc[n_train + n_val - 1] if n_val > 0 else None
+                        test_max = ts.iloc[-1]
+                        time_boundaries = {
+                            "column": time_col,
+                            "train_end": str(train_max) if train_max is not None else None,
+                            "val_end": str(val_max) if val_max is not None else None,
+                            "test_end": str(test_max),
+                        }
+                        log_msg(
+                            r, job_id,
+                            f"Chronological split: train \u2264 {train_max} | val \u2264 {val_max} | test \u2264 {test_max}",
+                        )
+                        log_msg(r, job_id, f"Split: train={len(X_train)}, val={len(X_val)}, test={len(X_test)}")
+                    else:
+                        stratify = y if job.task_type == "classification" and len(np.unique(y)) < 50 else None
+                        X_train, X_test, y_train, y_test = train_test_split(
+                            X, y, test_size=test_size + val_size, random_state=42, stratify=stratify
+                        )
+                        stratify_val = y_train if job.task_type == "classification" and len(np.unique(y_train)) < 50 else None
+                        X_train, X_val, y_train, y_val = train_test_split(
+                            X_train, y_train, test_size=val_size / (1 - test_size), random_state=42,
+                            stratify=stratify_val,
+                        )
+                        log_msg(r, job_id, f"Split: train={len(X_train)}, val={len(X_val)}, test={len(X_test)}")
                 else:
                     X_train = X_val = X_test = X
                     y_train = y_val = y_test = y
@@ -270,7 +337,44 @@ def run_training_pipeline(self, job_id: str):
                 import inspect
                 valid_params = set(inspect.signature(model_cls.__init__).parameters.keys()) - {"self"}
                 init_kwargs = {k: v for k, v in job.hyperparameters.items() if k in valid_params}
+
+                # Apply class-weight strategy if the job requests balancing.
+                if (
+                    job.task_type == "classification"
+                    and cfg.get("class_weight_strategy") == "balanced"
+                    and y_train is not None
+                ):
+                    _apply_class_weight(
+                        model_cls, init_kwargs, valid_params, y_train, log=lambda m: log_msg(r, job_id, m)
+                    )
+
                 model = model_cls(**init_kwargs)
+
+                # --- SMOTE oversampling (after preprocessing, before fit, train split only) ---
+                if (
+                    job.task_type == "classification"
+                    and cfg.get("smote")
+                    and y_train is not None
+                ):
+                    try:
+                        from imblearn.over_sampling import SMOTE
+                        classes_before, counts_before = np.unique(y_train, return_counts=True)
+                        if len(classes_before) >= 2 and counts_before.min() >= 2:
+                            sm = SMOTE(random_state=42)
+                            X_train, y_train = sm.fit_resample(X_train, y_train)
+                            log_msg(
+                                r, job_id,
+                                f"SMOTE applied: train rows {int(counts_before.sum())} \u2192 {int(len(X_train))} "
+                                f"(minority count {int(counts_before.min())} \u2192 {int(counts_before.max())})",
+                            )
+                        else:
+                            log_msg(
+                                r, job_id,
+                                f"SMOTE skipped: minority class has fewer than 2 samples (counts={counts_before.tolist()})",
+                                "WARNING",
+                            )
+                    except Exception as exc:
+                        log_msg(r, job_id, f"SMOTE failed: {exc}. Continuing without oversampling.", "WARNING")
 
                 log_msg(r, job_id, f"Training {job.model_type}...")
                 publish(r, job_id, "status", {"status": "RUNNING", "progress": 30})
@@ -288,14 +392,84 @@ def run_training_pipeline(self, job_id: str):
                 publish(r, job_id, "status", {"status": "RUNNING", "progress": 70})
                 log_msg(r, job_id, "Training complete. Evaluating...")
 
+                # --- Probability calibration (classification only) ---
+                # Wrap the fitted estimator with an isotonic CalibratedClassifierCV using the
+                # validation split. This rescales predict_proba outputs so they're actually
+                # interpretable as probabilities; rank order is preserved, so AUC/lift are
+                # unchanged. For SHAP we explain the underlying base estimator, not the wrapper.
+                base_estimator_for_shap = model
+                calibration_applied = False
+                if (
+                    job.task_type == "classification"
+                    and cfg.get("calibrate")
+                    and X_val is not None
+                    and y_val is not None
+                    and len(X_val) > 0
+                    and hasattr(model, "predict_proba")
+                ):
+                    try:
+                        from sklearn.calibration import CalibratedClassifierCV
+                        base_estimator_for_shap = model
+                        calibrated = CalibratedClassifierCV(model, method="isotonic", cv="prefit")
+                        calibrated.fit(X_val, y_val)
+                        model = calibrated
+                        calibration_applied = True
+                        log_msg(r, job_id, "Probability calibration applied (isotonic, prefit on validation split)")
+                    except Exception as exc:
+                        log_msg(r, job_id, f"Calibration failed: {exc}. Continuing with uncalibrated model.", "WARNING")
+
                 # --- Evaluate ---
                 eval_report = _evaluate(model, X_train, y_train, X_val, y_val, X_test, y_test, job.task_type, r, job_id)
+                if time_boundaries:
+                    eval_report["time_split"] = time_boundaries
+                if calibration_applied:
+                    eval_report["calibration"] = {"method": "isotonic", "cv": "prefit"}
+
+                # --- Threshold tuning (binary classification only) ---
+                threshold_objective = cfg.get("threshold_tuning", "none")
+                if (
+                    job.task_type == "classification"
+                    and threshold_objective
+                    and threshold_objective != "none"
+                    and hasattr(model, "predict_proba")
+                    and X_val is not None and y_val is not None and len(X_val) > 0
+                    and len(np.unique(y_val)) == 2
+                ):
+                    try:
+                        classes = np.unique(y_val)
+                        pos_label = classes[1]
+                        proba_val = model.predict_proba(X_val)[:, 1]
+                        threshold = _tune_threshold(y_val, proba_val, threshold_objective, pos_label)
+                        # Recompute test metrics at the tuned threshold.
+                        if X_test is not None and y_test is not None and len(X_test) > 0:
+                            proba_test = model.predict_proba(X_test)[:, 1]
+                            preds_tuned = (proba_test >= threshold).astype(int)
+                            y_test_binary = (y_test == pos_label).astype(int)
+                            tuned_metrics = {
+                                "accuracy": round(float(accuracy_score(y_test_binary, preds_tuned)), 4),
+                                "f1": round(float(f1_score(y_test_binary, preds_tuned, zero_division=0)), 4),
+                                "precision": round(float(precision_score(y_test_binary, preds_tuned, zero_division=0)), 4),
+                                "recall": round(float(recall_score(y_test_binary, preds_tuned, zero_division=0)), 4),
+                            }
+                            eval_report["threshold"] = {
+                                "value": round(float(threshold), 4),
+                                "objective": threshold_objective,
+                                "test_metrics_at_threshold": tuned_metrics,
+                            }
+                            log_msg(
+                                r, job_id,
+                                f"Threshold tuned to {threshold:.3f} ({threshold_objective}). "
+                                f"Test @ tuned: {tuned_metrics}",
+                            )
+                    except Exception as exc:
+                        log_msg(r, job_id, f"Threshold tuning failed: {exc}", "WARNING")
 
                 # --- Additional explainability artifacts (confusion matrix, feature importance,
                 # prediction samples) so the validation page can render rich charts. ---
                 try:
                     eval_report["explainability"] = _explainability(
-                        model, features, X_test, y_test, job.task_type
+                        model, features, X_test, y_test, job.task_type,
+                        base_model=base_estimator_for_shap,
                     )
                 except Exception as exc:
                     log_msg(r, job_id, f"Skipped explainability: {exc}", "WARNING")
@@ -366,6 +540,77 @@ class CancelledError(Exception):
 
 # --- Helpers ---
 
+def _apply_class_weight(model_cls, init_kwargs: dict, valid_params: set, y_train, log) -> None:
+    """
+    Mutate init_kwargs in-place to enable class balancing, using whichever parameter the
+    target estimator accepts:
+      - sklearn estimators with a `class_weight` param  -> class_weight='balanced'
+      - XGBoost / LightGBM binary classifiers           -> scale_pos_weight = neg / pos
+      - CatBoost classifier                             -> auto_class_weights='Balanced'
+    Regression / clustering / multiclass-without-support fall through with a warning.
+    """
+    classes, counts = np.unique(y_train, return_counts=True)
+    is_binary = len(classes) == 2
+
+    if "class_weight" in valid_params:
+        init_kwargs.setdefault("class_weight", "balanced")
+        log("Class balance: set class_weight='balanced'")
+        return
+
+    if "scale_pos_weight" in valid_params:
+        if not is_binary:
+            log(
+                f"Class balance: scale_pos_weight only applies to binary targets "
+                f"(got {len(classes)} classes); skipping.",
+            )
+            return
+        neg, pos = counts[0], counts[1]
+        if pos == 0:
+            log("Class balance: positive class has 0 samples; skipping scale_pos_weight.")
+            return
+        ratio = float(neg) / float(pos)
+        init_kwargs.setdefault("scale_pos_weight", ratio)
+        log(f"Class balance: set scale_pos_weight={ratio:.3f} (neg={int(neg)}, pos={int(pos)})")
+        return
+
+    if "auto_class_weights" in valid_params:
+        init_kwargs.setdefault("auto_class_weights", "Balanced")
+        log("Class balance: set auto_class_weights='Balanced' (CatBoost)")
+        return
+
+    log(
+        f"Class balance requested but {model_cls.__name__} exposes no class_weight, "
+        f"scale_pos_weight, or auto_class_weights parameter; skipping.",
+    )
+
+
+def _tune_threshold(y_val, proba_val, objective: str, pos_label) -> float:
+    """
+    Pick a decision threshold on the validation split to optimize a business objective.
+
+    - "max_f1":            sweep 0.01-0.99 step 0.01, pick the threshold that maximizes F1.
+    - "max_lift_top_decile": pick the threshold at the 90th percentile of predicted probs,
+                            i.e. the cutoff that surfaces the top-10% riskiest customers.
+    """
+    y_binary = (np.asarray(y_val) == pos_label).astype(int)
+    proba = np.asarray(proba_val)
+    if objective == "max_f1":
+        grid = np.arange(0.01, 1.0, 0.01)
+        best_t, best_score = 0.5, -1.0
+        for t in grid:
+            preds = (proba >= t).astype(int)
+            score = f1_score(y_binary, preds, zero_division=0)
+            if score > best_score:
+                best_score = score
+                best_t = float(t)
+        return best_t
+    if objective == "max_lift_top_decile":
+        if len(proba) == 0:
+            return 0.5
+        return float(np.quantile(proba, 0.90))
+    return 0.5
+
+
 def _preprocess(df: pd.DataFrame, features: list, target: str | None, cfg: dict, task_type: str) -> pd.DataFrame:
     # Impute nulls
     impute_strategy = cfg.get("impute_strategy", "mean")
@@ -415,9 +660,24 @@ def _evaluate(model, X_train, y_train, X_val, y_val, X_test, y_test, task_type: 
         if task_type == "classification":
             split_metrics["accuracy"] = round(float(accuracy_score(y, preds)), 4)
             split_metrics["f1_macro"] = round(float(f1_score(y, preds, average="macro", zero_division=0)), 4)
-            if hasattr(model, "predict_proba") and len(np.unique(y)) == 2:
-                proba = model.predict_proba(X)[:, 1]
-                split_metrics["roc_auc"] = round(float(roc_auc_score(y, proba)), 4)
+            classes = np.unique(y)
+            if hasattr(model, "predict_proba"):
+                proba_all = model.predict_proba(X)
+                if len(classes) == 2:
+                    proba = proba_all[:, 1]
+                    split_metrics["roc_auc"] = round(float(roc_auc_score(y, proba)), 4)
+                    split_metrics["pr_auc"] = round(float(average_precision_score(y, proba)), 4)
+                    # lift@top-decile: positive rate in top 10% of ranked probs / overall positive rate
+                    base_rate = float(np.mean(y == classes[1]))
+                    if base_rate > 0:
+                        n_top = max(1, int(len(proba) * 0.1))
+                        top_idx = np.argsort(proba)[::-1][:n_top]
+                        top_rate = float(np.mean(y[top_idx] == classes[1]))
+                        split_metrics["lift_top_decile"] = round(top_rate / base_rate, 4)
+                elif len(classes) > 2:
+                    split_metrics["pr_auc"] = round(
+                        float(average_precision_score(y, proba_all, average="macro")), 4
+                    )
         elif task_type == "regression":
             split_metrics["mae"] = round(float(mean_absolute_error(y, preds)), 4)
             split_metrics["rmse"] = round(float(np.sqrt(mean_squared_error(y, preds))), 4)
@@ -431,22 +691,31 @@ def _evaluate(model, X_train, y_train, X_val, y_val, X_test, y_test, task_type: 
     return report
 
 
-def _explainability(model, features: list[str], X_test, y_test, task_type: str) -> dict:
+def _explainability(
+    model, features: list[str], X_test, y_test, task_type: str,
+    base_model=None,
+) -> dict:
     """
     Compute artifacts the post-training validation page renders:
       - feature_importance: ranked list of (feature, importance)
       - confusion_matrix: 2D matrix + class labels (classification only)
       - predictions_sample: up to 200 (true, predicted) pairs (regression: residuals plot)
+      - shap.global: mean |SHAP| per feature (top 30)
+      - shap.per_row: up to 100 rows with per-feature SHAP values for waterfall plots
     Best-effort — failures are caught by the caller.
+
+    base_model: the uncalibrated estimator to use for SHAP + importance readings, when
+    `model` is wrapped by CalibratedClassifierCV (SHAP can't explain the wrapper directly).
     """
     out: dict = {}
+    shap_source = base_model if base_model is not None else model
 
     # Feature importance via model attribute, falling back to coefficients.
     importances: list[float] | None = None
-    if hasattr(model, "feature_importances_"):
-        importances = [float(v) for v in model.feature_importances_]
-    elif hasattr(model, "coef_"):
-        coef = np.asarray(model.coef_)
+    if hasattr(shap_source, "feature_importances_"):
+        importances = [float(v) for v in shap_source.feature_importances_]
+    elif hasattr(shap_source, "coef_"):
+        coef = np.asarray(shap_source.coef_)
         if coef.ndim > 1:
             coef = np.mean(np.abs(coef), axis=0)
         importances = [float(abs(v)) for v in coef]
@@ -495,4 +764,98 @@ def _explainability(model, features: list[str], X_test, y_test, task_type: str) 
         except Exception:
             pass
 
+    # --- SHAP (global summary + per-row waterfalls) ---
+    shap_out = _shap(shap_source, features, X_test, task_type)
+    if shap_out:
+        out["shap"] = shap_out
+
     return out
+
+
+def _shap(base, features: list[str], X_test, task_type: str) -> dict:
+    """
+    Compute SHAP values for global feature impact + per-row waterfalls.
+    Best-effort: any failure returns {} rather than raising.
+    """
+    try:
+        import shap as shap_lib
+    except Exception:
+        return {}
+
+    if X_test is None or len(X_test) == 0:
+        return {}
+
+    try:
+        X_arr = np.asarray(X_test)
+        n_rows = min(200, len(X_arr))
+        X_sample = X_arr[:n_rows]
+
+        if isinstance(base, TREE_MODEL_CLASSES):
+            explainer = shap_lib.TreeExplainer(base)
+        elif isinstance(base, LINEAR_MODEL_CLASSES):
+            explainer = shap_lib.LinearExplainer(base, X_sample)
+        else:
+            return {}
+
+        shap_values = explainer.shap_values(X_sample)
+        expected = explainer.expected_value
+
+        # For binary classifiers some explainers return a list [neg, pos] — pick positive.
+        if isinstance(shap_values, list):
+            shap_values = shap_values[-1]
+            if isinstance(expected, (list, np.ndarray)) and np.ndim(expected) > 0:
+                expected = expected[-1]
+
+        shap_values = np.asarray(shap_values)
+        # Newer SHAP on multiclass returns shape (n, n_features, n_classes) — collapse
+        # to positive class for binary, or mean |.| over classes for multiclass.
+        if shap_values.ndim == 3:
+            if shap_values.shape[-1] == 2:
+                shap_values = shap_values[:, :, 1]
+                if isinstance(expected, (list, np.ndarray)) and np.ndim(expected) > 0:
+                    expected = np.asarray(expected)[-1]
+            else:
+                shap_values = np.mean(np.abs(shap_values), axis=-1)
+
+        if shap_values.shape[1] != len(features):
+            return {}
+
+        mean_abs = np.mean(np.abs(shap_values), axis=0)
+        global_summary = sorted(
+            [
+                {"feature": f, "mean_abs_shap": round(float(v), 4)}
+                for f, v in zip(features, mean_abs)
+            ],
+            key=lambda r: r["mean_abs_shap"],
+            reverse=True,
+        )[:30]
+
+        base_value = float(expected) if np.isscalar(expected) else float(np.asarray(expected).ravel()[0])
+
+        # Per-row contributions — cap at 100 rows.
+        n_waterfall = min(100, n_rows)
+        try:
+            preds = base.predict(X_sample[:n_waterfall])
+            preds = [float(p) for p in preds]
+        except Exception:
+            preds = [None] * n_waterfall
+
+        per_row = []
+        for i in range(n_waterfall):
+            per_row.append({
+                "row_idx": int(i),
+                "base_value": round(base_value, 4),
+                "prediction": preds[i] if preds[i] is None else round(preds[i], 4),
+                "contributions": [
+                    {
+                        "feature": f,
+                        "shap": round(float(shap_values[i][j]), 4),
+                        "value": round(float(X_sample[i][j]), 4),
+                    }
+                    for j, f in enumerate(features)
+                ],
+            })
+
+        return {"global": global_summary, "per_row": per_row}
+    except Exception:
+        return {}

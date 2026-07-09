@@ -158,6 +158,11 @@ function WizardInner() {
         impute_strategy: state.imputeStrategy,
         test_size: state.testSize,
         val_size: state.valSize,
+        time_split_column: state.timeSplitColumn ?? null,
+        class_weight_strategy: state.classWeightStrategy,
+        smote: state.smote,
+        calibrate: state.calibrate,
+        threshold_tuning: state.thresholdTuning,
       },
       priority: 5,
     });

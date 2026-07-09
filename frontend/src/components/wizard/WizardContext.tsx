@@ -1,5 +1,10 @@
 import { createContext, useContext, useState, ReactNode, Dispatch, SetStateAction } from "react";
 
+export interface DatasetColumn {
+  name: string;
+  dtype: string;
+}
+
 export interface WizardState {
   // Step 0
   datasetId: string;
@@ -7,17 +12,24 @@ export interface WizardState {
   datasetRows: number;
   datasetCols: number;
   datasetGrade: string;
+  datasetColumns: DatasetColumn[];
   // Step 1
   taskType: "classification" | "regression" | "clustering";
   taskAutoDetected: boolean;
   // Step 2
   targetColumn: string;
+  targetUniqueCount: number;
   // Step 3
   featureColumns: string[];
   // Step 4
   testSize: number;
   valSize: number;
   imputeStrategy: "mean" | "median" | "zero";
+  timeSplitColumn: string | null;
+  classWeightStrategy: "none" | "balanced";
+  smote: boolean;
+  calibrate: boolean;
+  thresholdTuning: "none" | "max_f1" | "max_lift_top_decile";
   // Step 5
   modelName: string;
   hyperparams: Record<string, unknown>;
@@ -32,13 +44,20 @@ export const initialWizardState: WizardState = {
   datasetRows: 0,
   datasetCols: 0,
   datasetGrade: "",
+  datasetColumns: [],
   taskType: "classification",
   taskAutoDetected: false,
   targetColumn: "",
+  targetUniqueCount: 0,
   featureColumns: [],
   testSize: 0.15,
   valSize: 0.15,
   imputeStrategy: "mean",
+  timeSplitColumn: null,
+  classWeightStrategy: "none",
+  smote: false,
+  calibrate: false,
+  thresholdTuning: "none",
   modelName: "",
   hyperparams: {},
   presetName: "balanced",

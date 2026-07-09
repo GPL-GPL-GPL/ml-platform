@@ -36,6 +36,7 @@ export default function StepTaskTarget() {
         targetColumn: top.column,
         taskType: top.task_type,
         taskAutoDetected: true,
+        targetUniqueCount: top.n_classes ?? 0,
       });
     }
   }, [top, state.targetColumn, state.taskAutoDetected, patch]);
@@ -80,6 +81,7 @@ export default function StepTaskTarget() {
                       targetColumn: s.column,
                       taskType: s.task_type,
                       taskAutoDetected: true,
+                      targetUniqueCount: s.n_classes ?? 0,
                     })
                   }
                   initial={{ opacity: 0, y: 6 }}

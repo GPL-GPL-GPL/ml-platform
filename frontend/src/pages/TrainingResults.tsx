@@ -1,3 +1,4 @@
+import { useMemo, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { motion } from "framer-motion";
@@ -10,6 +11,8 @@ import {
   CheckCircle2,
   ArrowLeft,
   AlertTriangle,
+  Sparkles,
+  Target,
 } from "lucide-react";
 import {
   BarChart,
@@ -47,6 +50,35 @@ interface PredictionSample {
   predicted: number;
   residual: number;
 }
+interface ShapGlobalRow {
+  feature: string;
+  mean_abs_shap: number;
+}
+interface ShapContribution {
+  feature: string;
+  shap: number;
+  value: number;
+}
+interface ShapPerRow {
+  row_idx: number;
+  base_value: number;
+  prediction: number | null;
+  contributions: ShapContribution[];
+}
+interface ShapReport {
+  global?: ShapGlobalRow[];
+  per_row?: ShapPerRow[];
+}
+interface ThresholdReport {
+  value: number;
+  objective: "max_f1" | "max_lift_top_decile" | string;
+  test_metrics_at_threshold: Record<string, number>;
+}
+
+const THRESHOLD_OBJECTIVE_LABEL: Record<string, string> = {
+  max_f1: "max F1 on validation",
+  max_lift_top_decile: "max lift at top 10% on validation",
+};
 
 export default function TrainingResults() {
   const { jobId } = useParams<{ jobId: string }>();
@@ -56,6 +88,10 @@ export default function TrainingResults() {
     queryFn: () => jobsApi.get(jobId!),
     enabled: !!jobId,
   });
+
+  const evalReport = job?.evaluation_report || {};
+  const threshold: ThresholdReport | undefined = evalReport.threshold;
+  const [useTunedThreshold, setUseTunedThreshold] = useState<boolean>(true);
 
   if (!job) return <div className="p-6 text-sm text-muted-foreground">Loading...</div>;
   if (job.status !== "COMPLETED") {
@@ -75,13 +111,18 @@ export default function TrainingResults() {
     );
   }
 
-  const evalReport = job.evaluation_report || {};
-  const test = evalReport.test || {};
+  const testDefault = evalReport.test || {};
   const explainability = evalReport.explainability || {};
   const cm: ConfusionMatrix | undefined = explainability.confusion_matrix;
   const perClass: PerClass | undefined = explainability.per_class;
   const importance: FeatureImportance[] | undefined = explainability.feature_importance;
   const samples: PredictionSample[] | undefined = explainability.predictions_sample;
+  const shap: ShapReport | undefined = explainability.shap;
+
+  const showTuned = !!threshold && useTunedThreshold;
+  const test: Record<string, number> = showTuned
+    ? { ...testDefault, ...threshold.test_metrics_at_threshold }
+    : testDefault;
 
   // Detect potential overfitting
   const trainTest = evalReport.train && evalReport.test;
@@ -123,6 +164,32 @@ export default function TrainingResults() {
           These scores come from the <GlossaryTerm term="test_set">test set</GlossaryTerm> --
           data the model never saw during training. This is your honest report card.
         </p>
+
+        {threshold && (
+          <div className="mb-3 flex items-center justify-between gap-3 rounded-md border border-primary/25 bg-primary/5 p-3 text-xs">
+            <div className="flex items-start gap-2">
+              <Target className="h-3.5 w-3.5 text-primary shrink-0 mt-0.5" />
+              <p className="text-muted-foreground leading-relaxed">
+                <span className="font-medium text-foreground">
+                  {showTuned
+                    ? `Metrics shown at tuned threshold ${threshold.value.toFixed(3)}`
+                    : `Metrics shown at default threshold 0.5`}
+                </span>{" "}
+                ({THRESHOLD_OBJECTIVE_LABEL[threshold.objective] ?? threshold.objective}).
+                A tuned threshold re-draws the classification cutoff on probabilities to
+                maximize your chosen objective on the validation set.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setUseTunedThreshold((v) => !v)}
+              className="shrink-0 border rounded-md px-2 py-1 text-[11px] font-medium hover:bg-muted/60 transition-colors"
+            >
+              {showTuned ? "Show default 0.5" : `Show tuned ${threshold.value.toFixed(3)}`}
+            </button>
+          </div>
+        )}
+
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           {Object.entries(test).map(([k, v]) => (
             <motion.div
@@ -336,6 +403,42 @@ export default function TrainingResults() {
         </div>
       )}
 
+      {/* SHAP global feature impact */}
+      {shap?.global && shap.global.length > 0 && (
+        <div className="border rounded-xl p-5">
+          <div className="flex items-center gap-2 mb-1">
+            <Sparkles className="h-4 w-4 text-primary" />
+            <p className="text-sm font-semibold">SHAP feature impact</p>
+          </div>
+          <p className="text-xs text-muted-foreground mb-3">
+            Mean absolute <GlossaryTerm term="shap">SHAP</GlossaryTerm> value per feature on
+            the test set. Bigger bars = bigger typical effect on the model's prediction,
+            regardless of direction. Unlike the default feature-importance above, SHAP accounts
+            for feature interactions and is comparable across model types.
+          </p>
+          <div style={{ height: 24 * Math.min(shap.global.length, 20) + 30 }}>
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={shap.global.slice(0, 20)} layout="vertical" margin={{ left: 100 }}>
+                <XAxis type="number" tick={{ fontSize: 10 }} />
+                <YAxis
+                  type="category"
+                  dataKey="feature"
+                  tick={{ fontSize: 10, fontFamily: "'JetBrains Mono'" }}
+                  width={120}
+                />
+                <RTooltip contentStyle={{ fontSize: 11 }} formatter={(v: number) => v.toFixed(4)} />
+                <Bar dataKey="mean_abs_shap" fill="hsl(var(--primary))" />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+      )}
+
+      {/* SHAP per-row waterfall */}
+      {shap?.per_row && shap.per_row.length > 0 && (
+        <ShapWaterfallSection rows={shap.per_row} />
+      )}
+
       {/* MLflow link */}
       {job.mlflow_run_id && (
         <div className="text-xs text-muted-foreground">
@@ -343,6 +446,131 @@ export default function TrainingResults() {
           <code className="font-mono bg-muted px-1.5 py-0.5 rounded">{job.mlflow_run_id}</code>
         </div>
       )}
+    </div>
+  );
+}
+
+function ShapWaterfallSection({ rows }: { rows: ShapPerRow[] }) {
+  const [selectedIdx, setSelectedIdx] = useState<number>(rows[0]?.row_idx ?? 0);
+  const row = useMemo(
+    () => rows.find((r) => r.row_idx === selectedIdx) ?? rows[0],
+    [rows, selectedIdx],
+  );
+
+  if (!row) return null;
+
+  const TOP_N = 15;
+  const sorted = [...row.contributions].sort(
+    (a, b) => Math.abs(b.shap) - Math.abs(a.shap),
+  );
+  const top = sorted.slice(0, TOP_N);
+  const rest = sorted.slice(TOP_N);
+  const restSum = rest.reduce((s, c) => s + c.shap, 0);
+  const steps: { label: string; value: number; shap: number }[] = top.map((c) => ({
+    label: c.feature,
+    value: c.value,
+    shap: c.shap,
+  }));
+  if (rest.length > 0) {
+    steps.push({
+      label: `+${rest.length} other features`,
+      value: NaN,
+      shap: restSum,
+    });
+  }
+
+  const endValue =
+    row.prediction ?? row.base_value + steps.reduce((s, c) => s + c.shap, 0);
+
+  // Compute per-step running totals to draw waterfall bars
+  let running = row.base_value;
+  const barRows = steps.map((s) => {
+    const start = running;
+    const end = running + s.shap;
+    running = end;
+    return { ...s, start, end };
+  });
+  const allValues = [row.base_value, endValue, ...barRows.flatMap((b) => [b.start, b.end])];
+  const minV = Math.min(...allValues);
+  const maxV = Math.max(...allValues);
+  const range = maxV - minV || 1;
+
+  const scalePct = (v: number) => ((v - minV) / range) * 100;
+
+  return (
+    <div className="border rounded-xl p-5">
+      <div className="flex items-center justify-between mb-1 gap-3 flex-wrap">
+        <div className="flex items-center gap-2">
+          <Sparkles className="h-4 w-4 text-primary" />
+          <p className="text-sm font-semibold">Per-row SHAP waterfall</p>
+        </div>
+        <label className="text-xs text-muted-foreground flex items-center gap-2">
+          Row
+          <select
+            value={selectedIdx}
+            onChange={(e) => setSelectedIdx(Number(e.target.value))}
+            className="border rounded-md px-2 py-1 text-xs bg-background"
+          >
+            {rows.map((r) => (
+              <option key={r.row_idx} value={r.row_idx}>
+                #{r.row_idx}
+                {r.prediction !== null && r.prediction !== undefined
+                  ? ` -- pred ${r.prediction.toFixed(3)}`
+                  : ""}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+      <p className="text-xs text-muted-foreground mb-4">
+        How this single test row's prediction was built up from the model's baseline.
+        Green bars push the prediction higher, red bars pull it down. The sum of all
+        contributions, starting from the base value, equals the final prediction.
+      </p>
+
+      <div className="flex items-center justify-between text-[11px] text-muted-foreground mb-2 font-mono">
+        <span>Base value: {row.base_value.toFixed(4)}</span>
+        <span>
+          Prediction: {typeof endValue === "number" ? endValue.toFixed(4) : "--"}
+        </span>
+      </div>
+
+      <div className="space-y-1.5">
+        {barRows.map((b, i) => {
+          const positive = b.shap >= 0;
+          const leftPct = scalePct(Math.min(b.start, b.end));
+          const widthPct = Math.max(0.5, (Math.abs(b.shap) / range) * 100);
+          return (
+            <div key={i} className="flex items-center gap-2 text-[11px]">
+              <div className="w-36 truncate font-mono text-right" title={b.label}>
+                {b.label}
+              </div>
+              <div className="w-16 text-right tabular-nums font-mono text-muted-foreground">
+                {Number.isNaN(b.value) ? "--" : b.value.toFixed(3)}
+              </div>
+              <div className="relative flex-1 h-5 bg-muted/30 rounded">
+                <div
+                  className={cn(
+                    "absolute top-0 h-full rounded",
+                    positive ? "bg-emerald-500/70" : "bg-red-500/70",
+                  )}
+                  style={{ left: `${leftPct}%`, width: `${widthPct}%` }}
+                  title={`${positive ? "+" : ""}${b.shap.toFixed(4)}`}
+                />
+              </div>
+              <div
+                className={cn(
+                  "w-20 text-right tabular-nums font-mono",
+                  positive ? "text-emerald-600" : "text-red-600",
+                )}
+              >
+                {positive ? "+" : ""}
+                {b.shap.toFixed(4)}
+              </div>
+            </div>
+          );
+        })}
+      </div>
     </div>
   );
 }

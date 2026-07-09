@@ -10,3 +10,7 @@ local_storage/
 .DS_Store
 *.db
 mlruns/
+.claude/
+.claude-history/
+.codex/
+*.tsbuildinfo

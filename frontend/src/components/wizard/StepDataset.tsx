@@ -15,7 +15,7 @@ interface Dataset {
   status: string;
   size_bytes?: number;
   created_at: string;
-  schema_info?: { columns: string[]; shape: number[] };
+  schema_info?: { columns: string[]; shape: number[]; dtypes?: Record<string, string> };
 }
 
 export default function StepDataset() {
@@ -35,11 +35,14 @@ export default function StepDataset() {
   });
 
   const selectDataset = (d: Dataset) => {
+    const cols = d.schema_info?.columns ?? [];
+    const dtypes = d.schema_info?.dtypes ?? {};
     patch({
       datasetId: d.id,
       datasetName: d.name,
       datasetRows: d.schema_info?.shape[0] || 0,
-      datasetCols: d.schema_info?.columns.length || 0,
+      datasetCols: cols.length,
+      datasetColumns: cols.map((name) => ({ name, dtype: dtypes[name] ?? "unknown" })),
     });
   };
 
